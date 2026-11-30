@@ -19,7 +19,11 @@
 			--radius:22px;
 		}
 		*{box-sizing:border-box}
-		html{scroll-behavior:smooth}
+		html{
+			scroll-behavior:smooth;
+			overflow-y:scroll;
+			scrollbar-gutter:stable;
+		}
 		body{
 			margin:0;
 			background:
@@ -149,15 +153,22 @@
 			display:grid;
 			gap:16px;
 		}
+		.match-item-wrapper{
+			display:flex;
+			flex-direction:column;
+			gap:10px;
+			width: 100%;
+		}
 		.match-card{
 			border:1px solid var(--line);
 			border-radius:18px;
 			background:linear-gradient(145deg,rgba(15,23,42,.9),rgba(5,8,17,.95));
 			padding:22px 26px;
-			display:grid;
-			grid-template-columns:1.2fr 2fr 1fr;
+			display:flex;
 			align-items:center;
+			justify-content:space-between;
 			gap:20px;
+			width: 100%;
 			transition:.25s;
 			cursor: pointer;
 		}
@@ -170,6 +181,7 @@
 			display:flex;
 			flex-direction:column;
 			gap:6px;
+			flex: 1;
 		}
 		.match-tournament{
 			font-weight:800;
@@ -186,6 +198,7 @@
 			align-items:center;
 			justify-content:center;
 			gap:24px;
+			flex: 2;
 		}
 		.team-side{
 			display:flex;
@@ -237,6 +250,7 @@
 			flex-direction:column;
 			align-items:flex-end;
 			gap:6px;
+			flex: 1;
 		}
 		.status-badge{
 			padding:6px 12px;
@@ -261,6 +275,143 @@
 			color:var(--muted);
 		}
 
+		/* POP-UP STYLES */
+		.popup-overlay {
+			display: none;
+			position: fixed;
+			inset: 0;
+			background: rgba(0,0,0,0.8);
+			z-index: 100;
+			justify-content: center;
+			align-items: center;
+			padding: 20px;
+		}
+		.popup-box {
+			background: var(--panel);
+			border: 1px solid var(--line);
+			padding: 30px;
+			border-radius: 18px;
+			width: min(900px, 95%);
+			max-height: 90vh;
+			overflow-y: auto;
+			text-align: left;
+			position: relative;
+			box-shadow: 0 20px 50px rgba(0,0,0,.7);
+		}
+		.popup-box h3 {
+			color: var(--cyan);
+			margin-top: 0;
+			font-size: 20px;
+			border-bottom: 1px solid var(--line);
+			padding-bottom: 12px;
+		}
+		.popup-close-btn {
+			width: 100%;
+			margin-top: 25px;
+			padding: 12px;
+			background: linear-gradient(100deg, var(--red), var(--blue));
+			border: 0;
+			color: #fff;
+			border-radius: 8px;
+			font-weight: bold;
+			cursor: pointer;
+			transition: filter .2s;
+		}
+		.popup-close-btn:hover {
+			filter: brightness(1.1);
+		}
+
+		.map-tabs {
+			display: flex;
+			gap: 10px;
+			margin-bottom: 20px;
+			border-bottom: 1px solid var(--line);
+			padding-bottom: 12px;
+			flex-wrap: wrap;
+		}
+		.map-tab {
+			background: rgba(255,255,255,.05);
+			border: 1px solid var(--line);
+			padding: 8px 16px;
+			border-radius: 8px;
+			color: var(--muted);
+			font-weight: 700;
+			font-size: 13px;
+			cursor: pointer;
+			transition: .2s;
+		}
+		.map-tab:hover {
+			color: #fff;
+			border-color: var(--cyan);
+		}
+		.map-tab.active {
+			background: linear-gradient(100deg, var(--red), var(--blue));
+			color: #fff;
+			border-color: transparent;
+		}
+
+		.map-pane {
+			display: none;
+		}
+		.map-pane.active {
+			display: block;
+		}
+
+		.map-score-header {
+			text-align: center;
+			font-size: 15px;
+			font-weight: 800;
+			margin-bottom: 16px;
+			color: var(--cyan);
+			background: rgba(5,8,17,.6);
+			padding: 10px;
+			border-radius: 10px;
+			border: 1px solid var(--line);
+		}
+
+		.teams-stats-grid {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 20px;
+		}
+		.team-stats-box {
+			background: rgba(5,8,17,.6);
+			border: 1px solid var(--line);
+			border-radius: 14px;
+			padding: 16px;
+		}
+		.team-stats-box h4 {
+			margin: 0 0 12px 0;
+			font-size: 15px;
+			color: #fff;
+			border-bottom: 1px solid var(--line);
+			padding-bottom: 8px;
+			text-align: center;
+		}
+		.stats-table-wrap {
+			overflow-x: auto;
+		}
+		.stats-table {
+			width: 100%;
+			border-collapse: collapse;
+			text-align: left;
+			font-size: 12px;
+		}
+		.stats-table th, .stats-table td {
+			padding: 8px 10px;
+			border-bottom: 1px solid var(--line);
+		}
+		.stats-table th {
+			background: rgba(15,23,42,.8);
+			color: var(--muted);
+			text-transform: uppercase;
+			font-size: 10px;
+			letter-spacing: 1px;
+		}
+		.stats-table tr:hover td {
+			background: rgba(255,255,255,.02);
+		}
+
 		footer{padding:35px 0 50px;color:var(--muted);font-size:12px;margin-top:auto}
 		.footer-inner{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);padding-top:25px}
 		.footer-links{display:flex;gap:20px}
@@ -271,8 +422,9 @@
 			.nav-actions{display:none}.mobile-menu{display:block;background:none;border:0;color:white;font-size:24px;cursor:pointer}
 			.controls-bar{flex-direction:column;align-items:stretch}
 			.search-filter{max-width:100%}
-			.match-card{grid-template-columns:1fr;text-align:center}
+			.match-card{flex-direction:column;text-align:center}
 			.match-meta,.match-status-col{align-items:center}
+			.teams-stats-grid {grid-template-columns: 1fr;}
 		}
 		@media(max-width:560px){
 			.container{width:min(100% - 28px,1180px)}
@@ -298,8 +450,9 @@
 					{{ request.session.utilizador_nickname }} ▾
 				</button>
 				<div class="dropdown-menu" id="userDropdownMenu" role="menu">
-					<a class="dropdown-item" href="/perfil/" role="menuitem">Perfil</a>
-					<a class="dropdown-item" href="/gestao-equipa/" role="menuitem">Gerir equipa</a>
+					<a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+					<a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+					<a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
 					<a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
 				</div>
 			</div>
@@ -329,51 +482,149 @@
 	</div>
 
 	<section class="matches-list" id="matches-container">
-		{% for partida in partidas %}
-		<article class="match-card" 
+		{% for item in partidas_com_detalhes %}
+		{% with partida=item.partida %}
+		<article class="match-item-wrapper" 
 			data-status="{{ partida.estado }}" 
 			data-search="{{ partida.equipa1.nome|lower }} {{ partida.equipa2.nome|lower }} {{ partida.torneio.nome|lower }}">
 			
-			<div class="match-meta">
-				<span class="match-tournament">{{ partida.torneio.nome }}</span>
-				<span class="match-details">{{ partida.fase }} · {{ partida.formato }}</span>
-			</div>
-
-			<div class="match-teams">
-				<div class="team-side left">
-					<span class="{% if partida.vencedor_id == partida.equipa1_id %}winner-name{% elif partida.estado == 'Concluida' %}loser-name{% endif %}">
-						{{ partida.equipa1.nome }}
-					</span>
-					<span class="team-tag">{{ partida.equipa1.tag }}</span>
+			<div class="match-card {% if partida.estado == 'Concluida' %}open-match-popup{% endif %}" data-match-id="{{ partida.id }}" data-match-title="{{ partida.torneio.nome }} - {{ partida.fase }}">
+				<div class="match-meta">
+					<span class="match-tournament">{{ partida.torneio.nome }}</span>
+					<span class="match-details">{{ partida.fase }} · {{ partida.formato }}</span>
 				</div>
 
-				<div class="match-score">
+				<div class="match-teams">
+					<div class="team-side left">
+						<span class="{% if partida.vencedor_id == partida.equipa1_id %}winner-name{% elif partida.estado == 'Concluida' %}loser-name{% endif %}">
+							{{ partida.equipa1.nome }}
+						</span>
+						<span class="team-tag">{{ partida.equipa1.tag }}</span>
+					</div>
+
+					<div class="match-score">
+						{% if partida.estado == 'Concluida' %}
+							<span>{{ partida.mapas_equipa1 }}</span>
+							<span style="color: var(--muted); font-size: 14px;">:</span>
+							<span>{{ partida.mapas_equipa2 }}</span>
+						{% else %}
+							<span class="score-vs">VS</span>
+						{% endif %}
+					</div>
+
+					<div class="team-side right">
+						<span class="team-tag">{{ partida.equipa2.tag }}</span>
+						<span class="{% if partida.vencedor_id == partida.equipa2_id %}winner-name{% elif partida.estado == 'Concluida' %}loser-name{% endif %}">
+							{{ partida.equipa2.nome }}
+						</span>
+					</div>
+				</div>
+
+				<div class="match-status-col">
 					{% if partida.estado == 'Concluida' %}
-						<span>{{ partida.mapas_equipa1 }}</span>
-						<span style="color: var(--muted); font-size: 14px;">:</span>
-						<span>{{ partida.mapas_equipa2 }}</span>
+						<span class="status-badge status-concluida">Concluída</span>
 					{% else %}
-						<span class="score-vs">VS</span>
+						<span class="status-badge status-agendada">{{ partida.estado }}</span>
 					{% endif %}
-				</div>
-
-				<div class="team-side right">
-					<span class="team-tag">{{ partida.equipa2.tag }}</span>
-					<span class="{% if partida.vencedor_id == partida.equipa2_id %}winner-name{% elif partida.estado == 'Concluida' %}loser-name{% endif %}">
-						{{ partida.equipa2.nome }}
-					</span>
+					<span class="match-date">{{ partida.data_jogo|date:"d/m/Y H:i" }}</span>
 				</div>
 			</div>
 
-			<div class="match-status-col">
-				{% if partida.estado == 'Concluida' %}
-					<span class="status-badge status-concluida">Concluída</span>
-				{% else %}
-					<span class="status-badge status-agendada">{{ partida.estado }}</span>
-				{% endif %}
-				<span class="match-date">{{ partida.data_jogo|date:"d/m/Y H:i" }}</span>
+			<!-- Dados ocultos para popular o pop-up -->
+			{% if partida.estado == 'Concluida' %}
+			<div class="match-data-source" id="data-match-{{ partida.id }}" style="display: none;">
+				<div class="map-tabs">
+					{% for mapa in item.mapas %}
+					<button type="button" class="map-tab {% if forloop.first %}active{% endif %}" data-target="pane-{{ partida.id }}-{{ mapa.id }}">
+						Mapa {{ mapa.numero_mapa }}: {{ mapa.nome }}
+					</button>
+					{% endfor %}
+				</div>
+
+				{% for mapa in item.mapas %}
+				<div class="map-pane {% if forloop.first %}active{% endif %}" id="pane-{{ partida.id }}-{{ mapa.id }}">
+					<div class="map-score-header">
+						{{ partida.equipa1.nome }} <span style="color:#fff;">{{ mapa.rondas_equipa1 }}</span> - <span style="color:#fff;">{{ mapa.rondas_equipa2 }}</span> {{ partida.equipa2.nome }}
+					</div>
+
+					<div class="teams-stats-grid">
+						<!-- Equipa 1 -->
+						<div class="team-stats-box">
+							<h4>{{ partida.equipa1.nome }}</h4>
+							<div class="stats-table-wrap">
+								<table class="stats-table">
+									<thead>
+										<tr>
+											<th>Jogador</th>
+											<th>K</th>
+											<th>D</th>
+											<th>A</th>
+											<th>KDA</th>
+											<th>MVP</th>
+											<th>Dano</th>
+										</tr>
+									</thead>
+									<tbody>
+										{% for jogador in mapa.jogadores %}
+											{% if jogador.equipa_id == partida.equipa1_id %}
+											<tr>
+												<td><strong>{{ jogador.nickname }}</strong></td>
+												<td>{{ jogador.kills }}</td>
+												<td>{{ jogador.deaths }}</td>
+												<td>{{ jogador.assists }}</td>
+												<td><strong style="color: var(--cyan);">{{ jogador.kda|floatformat:2 }}</strong></td>
+												<td>{{ jogador.mvps }}</td>
+												<td>{{ jogador.dano_total }}</td>
+											</tr>
+											{% endif %}
+										{% endfor %}
+									</tbody>
+								</table>
+							</div>
+						</div>
+
+						<!-- Equipa 2 -->
+						<div class="team-stats-box">
+							<h4>{{ partida.equipa2.nome }}</h4>
+							<div class="stats-table-wrap">
+								<table class="stats-table">
+									<thead>
+										<tr>
+											<th>Jogador</th>
+											<th>K</th>
+											<th>D</th>
+											<th>A</th>
+											<th>KDA</th>
+											<th>MVP</th>
+											<th>Dano</th>
+										</tr>
+									</thead>
+									<tbody>
+										{% for jogador in mapa.jogadores %}
+											{% if jogador.equipa_id == partida.equipa2_id %}
+											<tr>
+												<td><strong>{{ jogador.nickname }}</strong></td>
+												<td>{{ jogador.kills }}</td>
+												<td>{{ jogador.deaths }}</td>
+												<td>{{ jogador.assists }}</td>
+												<td><strong style="color: var(--cyan);">{{ jogador.kda|floatformat:2 }}</strong></td>
+												<td>{{ jogador.mvps }}</td>
+												<td>{{ jogador.dano_total }}</td>
+											</tr>
+											{% endif %}
+										{% endfor %}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					</div>
+				</div>
+				{% endfor %}
 			</div>
+			{% endif %}
+
 		</article>
+		{% endwith %}
 		{% empty %}
 		<p style="color: var(--muted); text-align: center; padding: 40px 0;">Não existem partidas registadas na base de dados.</p>
 		{% endfor %}
@@ -384,12 +635,13 @@
 	</section>
 </main>
 
-<div id="game-popup" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:100; justify-content:center; align-items:center;">
-    <div style="background:var(--panel); border:1px solid var(--line); padding:30px; border-radius:16px; width:min(400px, 90%); text-align:center; position:relative;">
-        <h3 id="popup-title" style="color:var(--cyan); margin-top:0;">Detalhes do Jogo</h3>
-        <p id="popup-content" style="color:var(--muted); font-size:14px; line-height:1.6;"></p>
-        <button onclick="closeGamePopup()" style="margin-top:20px; padding:10px 20px; background:var(--red); border:0; color:#fff; border-radius:8px; font-weight:bold; cursor:pointer;">Fechar</button>
-    </div>
+<!-- POP-UP GLOBAL -->
+<div id="match-details-popup" class="popup-overlay">
+	<div class="popup-box">
+		<h3 id="popup-main-title">Estatísticas da Partida</h3>
+		<div id="popup-body-content"></div>
+		<button class="popup-close-btn" onclick="closeMatchPopup()">Fechar</button>
+	</div>
 </div>
 
 <footer>
@@ -406,15 +658,11 @@
 	const btnConcluidos = document.getElementById("btn-tab-concluidos");
 	const btnAgendados = document.getElementById("btn-tab-agendados");
 	const searchInput = document.getElementById("search-input");
-	const matchCards = document.querySelectorAll(".match-card");
+	const matchWrappers = document.querySelectorAll(".match-item-wrapper");
 	const noResultsMsg = document.getElementById("no-results-msg");
 
 	const mobileMenu = document.querySelector(".mobile-menu");
 	const primaryNavigation = document.getElementById("primary-navigation");
-
-	const gamePopup = document.getElementById("game-popup");
-	const popupTitle = document.getElementById("popup-title");
-	const popupContent = document.getElementById("popup-content");
 
 	let currentFilter = "Concluida";
 
@@ -451,43 +699,73 @@
 		});
 	}
 
-	matchCards.forEach(card => {
-		card.addEventListener("click", () => {
-			const tournament = card.querySelector(".match-tournament").textContent;
-			const details = card.querySelector(".match-details").textContent;
-			const status = card.querySelector(".status-badge").textContent;
-			const date = card.querySelector(".match-date").textContent;
+	const matchPopup = document.getElementById("match-details-popup");
+	const popupMainTitle = document.getElementById("popup-main-title");
+	const popupBodyContent = document.getElementById("popup-body-content");
 
-			popupTitle.textContent = tournament;
-			popupContent.innerHTML = `Fase/Formato: <strong>${details}</strong><br>Estado: <strong>${status}</strong><br>Data: <strong>${date}</strong>`;
-			gamePopup.style.display = "flex";
+	// Abrir pop-up ao clicar num jogo concluído
+	document.querySelectorAll(".open-match-popup").forEach(card => {
+		card.addEventListener("click", () => {
+			const matchId = card.getAttribute("data-match-id");
+			const matchTitle = card.getAttribute("data-match-title");
+			const dataSource = document.getElementById("data-match-" + matchId);
+			if (dataSource) {
+				popupMainTitle.textContent = matchTitle || "Estatísticas da Partida";
+				popupBodyContent.innerHTML = dataSource.innerHTML;
+				matchPopup.style.display = "flex";
+			}
 		});
 	});
 
-	function closeGamePopup() {
-		gamePopup.style.display = "none";
+	function closeMatchPopup() {
+		matchPopup.style.display = "none";
 	}
+
+	// Fechar pop-up ao clicar fora da caixa
+	matchPopup.addEventListener("click", (e) => {
+		if (e.target === matchPopup) {
+			closeMatchPopup();
+		}
+	});
+
+	// Alternar entre abas de mapas dentro do pop-up
+	matchPopup.addEventListener("click", (e) => {
+		const tabBtn = e.target.closest(".map-tab");
+		if (!tabBtn) return;
+
+		const popupBox = matchPopup.querySelector(".popup-box");
+		const targetPaneId = tabBtn.getAttribute("data-target");
+
+		popupBox.querySelectorAll(".map-tab").forEach(t => t.classList.remove("active"));
+		popupBox.querySelectorAll(".map-pane").forEach(p => p.classList.remove("active"));
+
+		tabBtn.classList.add("active");
+		const pane = popupBox.querySelector("#" + targetPaneId);
+		if (pane) {
+			pane.classList.add("active");
+		}
+	});
 
 	function filterMatches() {
 		const query = searchInput.value.toLowerCase();
 		let visibleCount = 0;
 
-		matchCards.forEach(card => {
-			const status = card.getAttribute("data-status");
-			const searchText = card.getAttribute("data-search");
+		matchWrappers.forEach(wrapper => {
+			const status = wrapper.getAttribute("data-status");
+			const searchText = wrapper.getAttribute("data-search");
 
 			const matchesStatus = (status === currentFilter);
 			const matchesSearch = searchText.includes(query);
 
 			if (matchesStatus && matchesSearch) {
-				card.style.display = "grid";
+				wrapper.style.display = "flex";
 				visibleCount++;
 			} else {
-				card.style.display = "none";
+				wrapper.style.display = "none";
 			}
 		});
 
-		noResultsMsg.style.display = (visibleCount === 0 && matchCards.length > 0) ? "block" : "none";
+		noResultsMsg.style.display = (visibleCount === 0 && matchWrappers.length > 0) ? "block" : "none";
 	}
 
 	btnConcluidos.addEventListener("click", () => {

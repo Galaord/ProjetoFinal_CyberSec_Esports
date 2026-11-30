@@ -1,6 +1,4 @@
 <html>
-<!doctype html>
-<html lang="pt">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,7 +19,11 @@
 			--radius:22px;
 		}
 		*{box-sizing:border-box}
-		html{scroll-behavior:smooth}
+		html{
+			scroll-behavior:smooth;
+			overflow-y:scroll;
+			scrollbar-gutter:stable;
+		}
 		body{
 			margin:0;
 			background:
@@ -36,8 +38,12 @@
 		}
 		a{text-decoration:none;color:inherit}
 		button,input,select{font:inherit}
-		.container{width:min(1180px,calc(100% - 40px));margin:auto}
-		
+		.container{
+			width:min(1180px,calc(100% - 40px));
+			margin:0 auto;
+		}
+
+		/* Header igual ao da página inicial */
 		.nav{
 			height:78px;
 			display:flex;
@@ -340,7 +346,7 @@
 			filter: brightness(1.1);
 		}
 
-		footer{padding:35px 0 50px;color:var(--muted);font-size:12px;margin-top:auto}
+		footer{padding:35px 0 50px;color:var(--muted);font-size:12px}
 		.footer-inner{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);padding-top:25px}
 		.footer-links{display:flex;gap:20px}
 
@@ -374,8 +380,9 @@
 					{{ request.session.utilizador_nickname }} ▾
 				</button>
 				<div class="dropdown-menu" id="userDropdownMenu" role="menu">
-					<a class="dropdown-item" href="/perfil/" role="menuitem">Perfil</a>
-					<a class="dropdown-item" href="/gestao-equipa/" role="menuitem">Gerir equipa</a>
+					<a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+					<a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+					<a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
 					<a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
 				</div>
 			</div>
@@ -391,10 +398,6 @@
 		<div class="eyebrow">Hub da Comunidade</div>
 		<h1>Equipas &amp; <span class="gradient-text">Jogadores</span></h1>
 		<p class="page-desc">Explora as equipas ativas, descobre novos talentos e consulta os planteis da NEXUS ARENA.</p>
-		<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px">
-			<a class="btn btn-primary" href="/equipas/">Criar ou encontrar equipa</a>
-			<a class="btn btn-ghost" href="/gestao-equipa/">Gerir a minha equipa</a>
-		</div>
 	</section>
 
 	<div class="controls-bar">
@@ -407,21 +410,19 @@
 			<input type="text" class="search-input" id="search-input" placeholder="Pesquisar equipa ou jogador...">
 			<select class="filter-select" id="region-filter">
 				<option value="ALL">Todas as Regiões</option>
-				<option value="Portugal">Portugal</option>
-				<option value="Brasil">Brasil</option>
-				<option value="Alemanha">Alemanha</option>
+				{% for regiao in regioes %}
+				<option value="{{ regiao }}">{{ regiao }}</option>
+				{% endfor %}
 			</select>
 			<select class="filter-select" id="team-wins-filter" style="display:inline-block;">
-				<option value="ALL">Todas as Vitórias</option>
-				<option value="high">3+ Vitórias</option>
-				<option value="low">Menos de 3 Vitórias</option>
+				<option value="ALL">Todas as equipas</option>
+				<option value="disponiveis">Equipas disponíveis</option>
 			</select>
 			<select class="filter-select" id="player-role-filter" style="display:none;">
 				<option value="ALL">Todas as Funções</option>
 				<option value="IGL">IGL</option>
 				<option value="AWPer">AWPer</option>
 				<option value="Entry Fragger">Entry Fragger</option>
-				<option value="Rifler">Rifler</option>
 				<option value="Lurker">Lurker</option>
 				<option value="Support">Support</option>
 			</select>
@@ -435,12 +436,13 @@
 				data-name="{{ equipa.nome|lower }}" 
 				data-region="{{ equipa.pais }}"
 				data-wins="{{ equipa.vitorias }}"
+				data-disponivel="{% if equipa.disponivel %}true{% else %}false{% endif %}"
 				data-tag="{{ equipa.tag }}"
 				data-losses="{{ equipa.derrotas }}">
 				<div class="team-header">
-					<div class="team-icon">EQUIPA</div>
+					<div class="team-icon">{{ equipa.tag }}</div>
 					<div class="team-info">
-						<h3>{{ equipa.nome }} ({{ equipa.tag }})</h3>
+						<h3>{{ equipa.nome }}</h3>
 						<p>Pa&iacute;s: {{ equipa.pais|default:"N/D" }}</p>
 					</div>
 				</div>
@@ -511,8 +513,8 @@
 	</div>
 </div>
 
-<footer>
-	<div class="container footer-inner">
+<footer class="container">
+	<div class="footer-inner">
 		<span>&copy; 2026 NEXUS ARENA</span>
 		<div class="footer-links">
 			<a href="#">Termos de servi&ccedil;o</a>
@@ -644,14 +646,15 @@
 		teamCards.forEach(card => {
 			const name = card.getAttribute("data-name");
 			const cardRegion = card.getAttribute("data-region");
-			const wins = parseInt(card.getAttribute("data-wins"), 10);
+			const disponivel = card.getAttribute("data-disponivel");
 
 			const matchesSearch = name.includes(query);
 			const matchesRegion = (region === "ALL" || cardRegion === region);
 			
 			let matchesWins = true;
-			if (teamWins === "high") matchesWins = (wins >= 3);
-			if (teamWins === "low") matchesWins = (wins < 3);
+			if (teamWins === "disponiveis") {
+				matchesWins = (disponivel === "true");
+			}
 
 			card.style.display = (matchesSearch && matchesRegion && matchesWins) ? "flex" : "none";
 		});

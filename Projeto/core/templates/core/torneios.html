@@ -1,11 +1,13 @@
 <html>
 <head>
+	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#050811">
 	<title>Torneios | NEXUS ARENA</title>
 	<style>
 		:root{
 			--bg:#050811;
+			--bg2:#0a0f1d;
 			--panel:#0f172a;
 			--panel2:#141f36;
 			--text:#ffffff;
@@ -14,9 +16,14 @@
 			--blue:#0066ff;
 			--cyan:#00d2ff;
 			--line:rgba(255,255,255,.12);
+			--radius:22px;
 		}
 		*{box-sizing:border-box}
-		html{scroll-behavior:smooth}
+		html{
+			scroll-behavior:smooth;
+			overflow-y:scroll;
+			scrollbar-gutter:stable;
+		}
 		body{
 			min-height:100vh;margin:0;color:var(--text);
 			background:
@@ -24,20 +31,25 @@
 				radial-gradient(circle at 10% 42%,rgba(255,42,75,.17),transparent 35%),
 				linear-gradient(180deg,#04060d 0%,#080d1a 48%,#050811 100%);
 			font-family:Inter,system-ui,sans-serif;
+			display:flex;
+			flex-direction:column;
 		}
 		a{color:inherit;text-decoration:none}
-		button{font:inherit}
-		.container{width:min(1180px,calc(100% - 40px));margin:auto}
+		button,input{font:inherit}
+		.container{width:min(1180px,calc(100% - 40px));margin:0 auto}
+
+		/* Header igual ao da página inicial */
 		.nav{height:78px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:10}
-		.logo{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:900;letter-spacing:-1px}
+		.logo{font-weight:900;letter-spacing:-1px;font-size:21px;display:flex;gap:10px;align-items:center;color:#ffffff}
 		.logo-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--red),var(--blue));transform:skew(-12deg);box-shadow:0 0 30px rgba(255,42,75,.4)}
-		.nav-links{display:flex;gap:28px;color:var(--muted);font-size:14px;font-weight:700}
-		.nav-links a:hover,.back-link:hover{color:var(--cyan)}
-		.nav-actions{display:flex;align-items:center;gap:10px}
-		.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 17px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;color:#ffffff;transition:transform .2s,border-color .2s}
-		.btn:hover{transform:translateY(-2px);border-color:var(--cyan)}
+		.nav-links{display:flex;gap:30px;color:#ffffff;font-size:14px;font-weight:600}
+		.nav-links a:hover,.nav-links a.active{color:var(--cyan)}
+		.nav-actions{display:flex;gap:10px;align-items:center}
+		.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px 18px;font-weight:800;font-size:14px;cursor:pointer;transition:.2s;color:#ffffff;background:transparent}
+		.btn:hover{transform:translateY(-2px)}
 		.btn-ghost{background:rgba(255,255,255,.05)}
-		.btn-primary{border:0;background:linear-gradient(100deg,var(--red),var(--blue));box-shadow:0 10px 35px rgba(0,102,255,.25)}
+		.btn-primary{color:#fff;border:0;background:linear-gradient(100deg,var(--red),var(--blue));box-shadow:0 10px 35px rgba(0,102,255,.3)}
+		.mobile-menu{display:none}
 
 		/* Dropdown de utilizador autenticado */
 		.user-dropdown{position:relative;display:inline-block}
@@ -55,16 +67,74 @@
 		.dropdown-item.danger{color:#ff758a;border-top:1px solid var(--line);margin-top:4px;padding-top:12px;border-radius:0 0 8px 8px}
 		.dropdown-item.danger:hover{background:rgba(255,42,75,.12);color:#ff2a4b}
 
-		main{padding:54px 0 90px}
-		.page-heading{display:flex;align-items:end;justify-content:space-between;gap:30px;margin-bottom:34px}
-		.eyebrow{color:var(--red);font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
-		h1{margin:12px 0 12px;font-size:clamp(42px,6vw,68px);line-height:1;letter-spacing:-3px}
-		.gradient-text{background:linear-gradient(90deg,#fff 15%,var(--cyan) 58%,var(--red));-webkit-background-clip:text;background-clip:text;color:transparent}
-		.page-heading p{max-width:470px;margin:0;color:var(--muted);font-size:15px;line-height:1.7}
-		.heading-note{flex:none;padding:13px 16px;border:1px solid var(--line);border-radius:10px;background:rgba(15,23,42,.72);color:var(--muted);font-size:12px}
-		.heading-note strong{color:#fff}
+		main{flex:1;padding-bottom:80px}
+		.page-header{
+			padding:40px 0 20px;
+			text-align:center;
+		}
+		.eyebrow{color:var(--red);font-size:12px;font-weight:900;letter-spacing:2.2px;text-transform:uppercase;margin-bottom:12px}
+		h1{font-size:clamp(36px,5vw,58px);line-height:1;letter-spacing:-3px;margin:0 0 16px;color:#ffffff}
+		.gradient-text{background:linear-gradient(90deg,#ffffff 20%,var(--cyan) 55%,var(--red));-webkit-background-clip:text;background-clip:text;color:transparent}
+		.page-desc{color:var(--muted);font-size:16px;max-width:560px;margin:0 auto;line-height:1.6}
+
+		/* Barra de controlos com abas e pesquisa (como na página jogos) */
+		.controls-bar{
+			display:flex;
+			gap:16px;
+			justify-content:space-between;
+			align-items:center;
+			margin:40px 0 30px;
+			flex-wrap:wrap;
+		}
+		.tabs{
+			display:flex;
+			gap:8px;
+			background:rgba(15,23,42,.8);
+			padding:5px;
+			border-radius:12px;
+			border:1px solid var(--line);
+			flex-wrap:wrap;
+		}
+		.tab-btn{
+			padding:10px 20px;
+			border-radius:8px;
+			border:0;
+			background:transparent;
+			color:var(--muted);
+			font-weight:700;
+			font-size:14px;
+			cursor:pointer;
+			transition:.2s;
+		}
+		.tab-btn:hover{color:#fff}
+		.tab-btn.active{
+			background:linear-gradient(100deg,var(--red),var(--blue));
+			color:#fff;
+		}
+
+		.search-filter{
+			display:flex;
+			gap:12px;
+			flex:1;
+			max-width:400px;
+		}
+		.search-input{
+			width:100%;
+			height:44px;
+			padding:0 16px;
+			border:1px solid var(--line);
+			border-radius:10px;
+			background:rgba(5,8,17,.8);
+			color:#fff;
+			outline:none;
+			transition:border-color .2s;
+		}
+		.search-input:focus{border-color:var(--cyan)}
+
+		.tournament-group{margin-bottom:40px}
+		.tournament-group[hidden]{display:none}
 		
-		.section-title{display:flex;align-items:center;gap:11px;margin:30px 0 16px;font-size:19px}
+		.section-title{display:flex;align-items:center;gap:11px;margin:0 0 16px;font-size:19px}
 		.live-mark{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 12px rgba(255,42,75,.7)}
 		.live-mark.upcoming{background:var(--cyan);box-shadow:0 0 12px rgba(0,210,255,.7)}
 		.live-mark.finished{background:var(--muted);box-shadow:none}
@@ -80,27 +150,39 @@
 		.tournament h3{margin:22px 0 7px;font-size:17px;color:#fff}
 		.meta{margin:0;color:var(--muted);font-size:12px}
 		.t-bottom{margin-top:auto;color:var(--muted);font-size:11px}
-		.empty-state{padding:24px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center;grid-column: span 3;}
+		.empty-state{padding:24px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center;grid-column: span 3;margin:0}
 		
+		footer{padding:35px 0 50px;color:var(--muted);font-size:12px}
+		.footer-inner{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);padding-top:25px}
+		.footer-links{display:flex;gap:20px}
+
+		@media(max-width:900px){
+			.nav-links{display:none}.nav-links.open{display:flex;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 36px rgba(0,0,0,.4)}
+			.nav-links.open a{padding:14px;border-radius:8px}.nav-links.open a:hover{background:rgba(255,255,255,.05)}
+			.nav-actions{display:none}.mobile-menu{display:block;background:none;border:0;color:white;font-size:24px;cursor:pointer}
+			.controls-bar{flex-direction:column;align-items:stretch}
+			.search-filter{max-width:100%}
+		}
 		@media(max-width:850px){
-			.nav-links{display:none}.page-heading{align-items:flex-start;flex-direction:column}.heading-note{display:none}
 			.tournaments{grid-template-columns:repeat(2,minmax(0,1fr))}
 			.empty-state{grid-column: span 2;}
 		}
 		@media(max-width:560px){
 			.container{width:calc(100% - 28px)}.nav{height:68px}.logo{font-size:18px}.logo-mark{width:30px;height:30px}
-			.nav-actions .btn-ghost{display:none}main{padding:38px 0 65px}h1{font-size:44px;letter-spacing:-2px}
+			main{padding:38px 0 65px}
+			.tabs{width:100%}.tab-btn{flex:1;padding:10px 12px;font-size:13px;text-align:center}
 			.tournaments{grid-template-columns:1fr}
 			.empty-state{grid-column: span 1;}
+			.footer-inner{display:block}.footer-links{margin-top:15px;flex-wrap:wrap}
 		}
 	</style>
 </head>
 <body>
 	<header class="container nav">
 		<a class="logo" href="{% url 'pagina_inicial' %}" aria-label="NEXUS ARENA, página inicial"><span class="logo-mark" aria-hidden="true"></span>NEXUS ARENA</a>
-		<nav class="nav-links" aria-label="Navegação principal">
+		<nav class="nav-links" id="primary-navigation" aria-label="Navegação principal">
 			<a href="{% url 'jogos' %}">Jogos</a>
-			<a href="{% url 'torneios' %}">Torneios</a>
+			<a href="{% url 'torneios' %}" class="active" aria-current="page">Torneios</a>
 			<a href="{% url 'comunidade' %}">Comunidade</a>
 		</nav>
 		<div class="nav-actions">
@@ -110,8 +192,9 @@
 						{{ request.session.utilizador_nickname }} ▾
 					</button>
 					<div class="dropdown-menu" id="userDropdownMenu" role="menu">
-						<a class="dropdown-item" href="/perfil/" role="menuitem">Perfil</a>
-						<a class="dropdown-item" href="/gestao-equipa/" role="menuitem">Gerir equipa</a>
+						<a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+						<a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+						<a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
 						<a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
 					</div>
 				</div>
@@ -119,24 +202,34 @@
 				<a class="btn btn-primary" href="{% url 'login' %}">Entrar</a>
 			{% endif %}
 		</div>
+		<button class="mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">☰</button>
 	</header>
 
 	<main class="container">
-		<section class="page-heading" aria-labelledby="page-title">
-			<div>
-				<div class="eyebrow">A agenda da arena</div>
-				<h1 id="page-title">Torneios <span class="gradient-text">CS2.</span></h1>
-				<p>Descobre os próximos desafios, acompanha os torneios em curso e consulta os detalhes de cada evento.</p>
-			</div>
-			<div class="heading-note">Base de dados <strong>MySQL</strong></div>
+		<section class="page-header" aria-labelledby="page-title">
+			<div class="eyebrow">A agenda da arena</div>
+			<h1 id="page-title">Torneios <span class="gradient-text">CS2.</span></h1>
+			<p class="page-desc">Descobre os próximos desafios, acompanha os torneios em curso e consulta os detalhes de cada evento.</p>
 		</section>
 
-		<section aria-labelledby="running-title">
+		<div class="controls-bar">
+			<div class="tabs" role="tablist" aria-label="Filtrar torneios por estado">
+				<button class="tab-btn active" type="button" data-filter="running" role="tab" aria-selected="true">Em Andamento</button>
+				<button class="tab-btn" type="button" data-filter="upcoming" role="tab" aria-selected="false">Planeados</button>
+				<button class="tab-btn" type="button" data-filter="finished" role="tab" aria-selected="false">Concluídos</button>
+			</div>
+
+			<div class="search-filter">
+				<input type="text" class="search-input" id="search-input" placeholder="Pesquisar torneio por nome...">
+			</div>
+		</div>
+
+		<section class="tournament-group" data-status="running" aria-labelledby="running-title">
 			<h2 class="section-title" id="running-title"><span class="live-mark" aria-hidden="true"></span>Em Andamento</h2>
-			<div class="tournaments">
+			<div class="tournaments" id="running-list">
 				{% for t in torneios %}
 					{% if t.estado == 'Em andamento' %}
-					<a href="{% url 'detalhe_torneio' t.id %}" class="tournament">
+					<a href="{% url 'detalhe_torneio' t.id %}" class="tournament" data-name="{{ t.nome|lower }}">
 						<div class="t-top">
 							<span class="tag">Em andamento</span>
 							<span class="prize">{{ t.formato }}</span>
@@ -149,18 +242,16 @@
 						</div>
 					</a>
 					{% endif %}
-				{% empty %}
-				<p class="empty-state">Não existem torneios em andamento.</p>
 				{% endfor %}
 			</div>
 		</section>
 
-		<section aria-labelledby="upcoming-title" style="margin-top: 40px;">
+		<section class="tournament-group" data-status="upcoming" aria-labelledby="upcoming-title" hidden>
 			<h2 class="section-title" id="upcoming-title"><span class="live-mark upcoming" aria-hidden="true"></span>Planeados</h2>
-			<div class="tournaments">
+			<div class="tournaments" id="upcoming-list">
 				{% for t in torneios %}
 					{% if t.estado == 'Planeado' %}
-					<a href="{% url 'detalhe_torneio' t.id %}" class="tournament">
+					<a href="{% url 'detalhe_torneio' t.id %}" class="tournament" data-name="{{ t.nome|lower }}">
 						<div class="t-top">
 							<span class="tag upcoming">Planeado</span>
 							<span class="prize">{{ t.formato }}</span>
@@ -173,18 +264,16 @@
 						</div>
 					</a>
 					{% endif %}
-				{% empty %}
-				<p class="empty-state">Não existem torneios planeados.</p>
 				{% endfor %}
 			</div>
 		</section>
 
-		<section aria-labelledby="finished-title" style="margin-top: 40px;">
+		<section class="tournament-group" data-status="finished" aria-labelledby="finished-title" hidden>
 			<h2 class="section-title" id="finished-title"><span class="live-mark finished" aria-hidden="true"></span>Concluídos</h2>
-			<div class="tournaments">
+			<div class="tournaments" id="finished-list">
 				{% for t in torneios %}
 					{% if t.estado == 'Concluido' %}
-					<a href="{% url 'detalhe_torneio' t.id %}" class="tournament">
+					<a href="{% url 'detalhe_torneio' t.id %}" class="tournament" data-name="{{ t.nome|lower }}">
 						<div class="t-top">
 							<span class="tag concluido">Concluído</span>
 							<span class="prize">{{ t.formato }}</span>
@@ -197,21 +286,46 @@
 						</div>
 					</a>
 					{% endif %}
-				{% empty %}
-				<p class="empty-state">Não existem torneios concluídos.</p>
 				{% endfor %}
 			</div>
 		</section>
+
+		<p id="no-results-msg" style="display: none; color: var(--muted); text-align: center; padding: 40px 0;">
+			Nenhum torneio encontrado para a tua pesquisa.
+		</p>
 	</main>
 
-	<footer class="container" style="padding:0 0 32px;color:var(--muted);font-size:12px">
-		<div style="border-top:1px solid rgba(255,255,255,.12);padding-top:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+	<footer class="container">
+		<div class="footer-inner">
 			<span>&copy; 2026 NEXUS ARENA</span>
-			<a href="{% url 'pagina_inicial' %}">Voltar à página inicial</a>
+			<div class="footer-links">
+				<a href="#">Termos de servi&ccedil;o</a>
+				<a href="#">Privacidade</a>
+			</div>
 		</div>
 	</footer>
 
 	<script>
+		const mobileMenu = document.querySelector(".mobile-menu");
+		const primaryNavigation = document.getElementById("primary-navigation");
+
+		if (mobileMenu && primaryNavigation) {
+			mobileMenu.addEventListener("click", () => {
+				const isOpen = mobileMenu.getAttribute("aria-expanded") === "true";
+				mobileMenu.setAttribute("aria-expanded", String(!isOpen));
+				mobileMenu.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+				primaryNavigation.classList.toggle("open", !isOpen);
+			});
+
+			primaryNavigation.addEventListener("click", (event) => {
+				if (event.target.closest("a")) {
+					mobileMenu.setAttribute("aria-expanded", "false");
+					mobileMenu.setAttribute("aria-label", "Abrir menu");
+					primaryNavigation.classList.remove("open");
+				}
+			});
+		}
+
 		const userDropdown = document.getElementById("userDropdown");
 		const userDropdownBtn = document.getElementById("userDropdownBtn");
 
@@ -229,6 +343,83 @@
 				}
 			});
 		}
+
+		// Garante mensagem de estado vazio caso alguma categoria não tenha torneios
+		const emptyMessages = {
+			"running-list": "Não existem torneios em andamento.",
+			"upcoming-list": "Não existem torneios planeados.",
+			"finished-list": "Não existem torneios concluídos."
+		};
+
+		Object.entries(emptyMessages).forEach(([listId, message]) => {
+			const container = document.getElementById(listId);
+			if (container && container.querySelectorAll(".tournament").length === 0) {
+				const emptyEl = document.createElement("p");
+				emptyEl.className = "empty-state";
+				emptyEl.textContent = message;
+				container.appendChild(emptyEl);
+			}
+		});
+
+		// Filtro por abas e por nome do torneio
+		const filterTabs = document.querySelectorAll(".tab-btn");
+		const tournamentGroups = document.querySelectorAll(".tournament-group");
+		const searchInput = document.getElementById("search-input");
+		const noResultsMsg = document.getElementById("no-results-msg");
+
+		let currentFilter = "running";
+
+		function filterTournaments() {
+			const query = searchInput.value.toLowerCase();
+			let visibleCount = 0;
+
+			tournamentGroups.forEach((group) => {
+				const status = group.getAttribute("data-status");
+				const matchesTab = (status === currentFilter);
+				
+				if (!matchesTab) {
+					group.hidden = true;
+					return;
+				}
+
+				let groupHasVisible = false;
+				const tournamentsInGroup = group.querySelectorAll(".tournament");
+
+				tournamentsInGroup.forEach((card) => {
+					const name = card.getAttribute("data-name") || "";
+					const matchesSearch = name.includes(query);
+
+					if (matchesSearch) {
+						card.style.display = "flex";
+						groupHasVisible = true;
+						visibleCount++;
+					} else {
+						card.style.display = "none";
+					}
+				});
+
+				group.hidden = !groupHasVisible;
+			});
+
+			noResultsMsg.style.display = (visibleCount === 0) ? "block" : "none";
+		}
+
+		filterTabs.forEach((tab) => {
+			tab.addEventListener("click", () => {
+				currentFilter = tab.getAttribute("data-filter");
+
+				filterTabs.forEach((btn) => {
+					const isSelected = btn === tab;
+					btn.classList.toggle("active", isSelected);
+					btn.setAttribute("aria-selected", String(isSelected));
+				});
+
+				filterTournaments();
+			});
+		});
+
+		searchInput.addEventListener("input", filterTournaments);
+		filterTournaments();
 	</script>
 </body>
 </html>

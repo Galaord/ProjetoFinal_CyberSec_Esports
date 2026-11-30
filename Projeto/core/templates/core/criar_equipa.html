@@ -1,0 +1,316 @@
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#050811">
+	<title>Criar equipa | NEXUS ARENA</title>
+	<style>
+		:root{
+			--bg:#050811;
+			--bg2:#0a0f1d;
+			--panel:#0f172a;
+			--panel2:#141f36;
+			--text:#ffffff;
+			--muted:#cbd5e1;
+			--red:#ff2a4b;
+			--blue:#0066ff;
+			--cyan:#00d2ff;
+			--line:rgba(255,255,255,.12);
+			--radius:22px;
+		}
+		*{box-sizing:border-box}
+		html{
+			scroll-behavior:smooth;
+			overflow-y:scroll;
+			scrollbar-gutter:stable;
+		}
+		body{
+			margin:0;
+			min-height:100vh;
+			background:
+				radial-gradient(circle at 78% 12%,rgba(0,102,255,.22),transparent 35%),
+				radial-gradient(circle at 10% 30%,rgba(255,42,75,.20),transparent 35%),
+				linear-gradient(180deg,#04060d 0%,#080d1a 45%,#050811 100%);
+			color:var(--text);
+			font-family:Inter,system-ui,sans-serif;
+			display:flex;
+			flex-direction:column;
+		}
+		a{text-decoration:none;color:inherit}
+		button,input,select{font:inherit}
+		.container{width:min(1180px,calc(100% - 40px));margin:0 auto}
+
+		/* Header idêntico ao das outras páginas */
+		.nav{height:78px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:10}
+		.logo{font-weight:900;letter-spacing:-1px;font-size:21px;display:flex;gap:10px;align-items:center;color:#ffffff}
+		.logo-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--red),var(--blue));transform:skew(-12deg);box-shadow:0 0 30px rgba(255,42,75,.4)}
+		.nav-links{display:flex;gap:30px;color:#ffffff;font-size:14px;font-weight:600}
+		.nav-links a:hover{color:var(--cyan)}
+		.nav-actions{display:flex;gap:10px;align-items:center}
+		.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px 18px;font-weight:800;font-size:14px;cursor:pointer;transition:.2s;color:#ffffff;background:transparent}
+		.btn:hover{transform:translateY(-2px)}
+		.btn-ghost{background:rgba(255,255,255,.05)}
+		.btn-primary{color:#fff;border:0;background:linear-gradient(100deg,var(--red),var(--blue));box-shadow:0 10px 35px rgba(0,102,255,.3)}
+		.mobile-menu{display:none}
+
+		/* Dropdown de utilizador autenticado */
+		.user-dropdown{position:relative;display:inline-block}
+		.dropdown-menu{
+			display:none;position:absolute;top:calc(100% + 8px);right:0;min-width:190px;
+			padding:8px;border:1px solid var(--line);border-radius:12px;
+			background:var(--panel);box-shadow:0 18px 40px rgba(0,0,0,.55);z-index:50;
+		}
+		.user-dropdown.open .dropdown-menu{display:flex;flex-direction:column;gap:4px}
+		.dropdown-item{
+			display:flex;align-items:center;padding:10px 14px;border-radius:8px;
+			font-size:13px;font-weight:700;color:#ffffff;transition:.15s;
+		}
+		.dropdown-item:hover{background:rgba(255,255,255,.07);color:var(--cyan)}
+		.dropdown-item.danger{color:#ff758a;border-top:1px solid var(--line);margin-top:4px;padding-top:12px;border-radius:0 0 8px 8px}
+		.dropdown-item.danger:hover{background:rgba(255,42,75,.12);color:#ff2a4b}
+
+		main{flex:1;padding:42px 0 80px}
+		.eyebrow{color:var(--red);font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
+		.page-heading{display:flex;align-items:end;justify-content:space-between;gap:25px;margin-bottom:28px}
+		h1{margin:10px 0 0;font-size:clamp(34px,5vw,52px);letter-spacing:-2.5px;line-height:1}
+		.gradient{background:linear-gradient(90deg,#fff 15%,var(--cyan) 60%,var(--red));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+		.create-layout{display:grid;grid-template-columns:1.25fr .75fr;gap:18px;align-items:start}
+		.panel{border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(15,23,42,.94),rgba(5,8,17,.96));padding:24px}
+		.panel h2{margin:0 0 8px;font-size:18px}
+		.panel-desc{margin:0 0 20px;color:var(--muted);font-size:13px;line-height:1.6}
+
+		.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+		.field{display:grid;gap:7px}
+		.field.full{grid-column:1/-1}
+		.field label{font-size:12px;font-weight:800;color:#e2e8f0}
+		.field input,.field select{
+			width:100%;min-height:44px;padding:10px 13px;
+			border:1px solid var(--line);border-radius:9px;outline:none;
+			background:rgba(5,8,17,.8);color:#fff;transition:border-color .2s,box-shadow .2s;
+		}
+		.field input::placeholder{color:#718096}
+		.field select{cursor:pointer}
+		.field input:focus,.field select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,210,255,.12)}
+		.field-hint{margin:0;color:#94a3b8;font-size:11px}
+
+		.form-error{
+			margin:0 0 18px;padding:12px 14px;border:1px solid rgba(255,42,75,.35);
+			border-radius:9px;background:rgba(255,42,75,.08);color:#ffd5dc;font-size:13px;line-height:1.5;
+		}
+
+		.form-actions{display:flex;align-items:center;gap:12px;margin-top:22px;flex-wrap:wrap}
+
+		/* Cartão lateral de pré-visualização */
+		.preview-card{
+			padding:18px;border:1px solid var(--line);border-radius:14px;
+			background:rgba(5,8,17,.65);
+		}
+		.preview-top{display:flex;align-items:center;gap:14px}
+		.preview-badge{
+			min-width:52px;height:52px;padding:0 10px;border-radius:12px;
+			border:1px solid rgba(0,210,255,.35);background:rgba(0,210,255,.1);
+			color:var(--cyan);font-weight:900;font-size:14px;display:grid;place-items:center;
+		}
+		.preview-info h3{margin:0 0 4px;font-size:17px;color:#fff;word-break:break-word}
+		.preview-info p{margin:0;color:var(--muted);font-size:12px}
+
+		/* Footer igual ao das outras páginas */
+		footer{padding:35px 0 50px;color:var(--muted);font-size:12px;margin-top:auto}
+		.footer-inner{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);padding-top:25px}
+		.footer-links{display:flex;gap:20px}
+
+		@media(max-width:900px){
+			.nav-links{display:none}.nav-links.open{display:flex;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 36px rgba(0,0,0,.4)}
+			.nav-links.open a{padding:14px;border-radius:8px}.nav-links.open a:hover{background:rgba(255,255,255,.05)}
+			.nav-actions{display:none}.mobile-menu{display:block;background:none;border:0;color:white;font-size:24px;cursor:pointer}
+			.create-layout{grid-template-columns:1fr}
+		}
+		@media(max-width:560px){
+			.container{width:min(100% - 28px,1180px)}
+			.field-grid{grid-template-columns:1fr}.field.full{grid-column:auto}
+			.footer-inner{display:block}.footer-links{margin-top:15px;flex-wrap:wrap}
+		}
+	</style>
+</head>
+<body>
+<header class="container nav">
+	<a class="logo" href="{% url 'pagina_inicial' %}"><span class="logo-mark"></span>NEXUS ARENA</a>
+	<nav class="nav-links" id="primary-navigation" aria-label="Navegação principal">
+		<a href="{% url 'jogos' %}">Jogos</a>
+		<a href="{% url 'torneios' %}">Torneios</a>
+		<a href="{% url 'comunidade' %}">Comunidade</a>
+	</nav>
+	<div class="nav-actions">
+		{% if request.session.utilizador_nickname %}
+			<div class="user-dropdown" id="userDropdown">
+				<button class="btn btn-primary" type="button" id="userDropdownBtn" aria-expanded="false" aria-controls="userDropdownMenu">
+					{{ request.session.utilizador_nickname }} ▾
+				</button>
+				<div class="dropdown-menu" id="userDropdownMenu" role="menu">
+                    <a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+                    <a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+                    <a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
+                    <a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
+                </div>
+			</div>
+		{% else %}
+			<a class="btn btn-primary" href="{% url 'login' %}">Entrar</a>
+		{% endif %}
+	</div>
+	<button class="mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">☰</button>
+</header>
+
+<main class="container">
+	<div class="page-heading">
+		<div>
+			<div class="eyebrow">Nova formação</div>
+			<h1>Criar <span class="gradient">equipa.</span></h1>
+		</div>
+	</div>
+
+	<div class="create-layout">
+		<section class="panel">
+			<h2>Dados da equipa</h2>
+			<p class="panel-desc">Define a identidade da tua equipa. Ficarás automaticamente registado como membro inicial do plantel.</p>
+
+			{% if error %}
+				<p class="form-error" role="alert">{{ error }}</p>
+			{% endif %}
+
+			<form method="POST" action="{% url 'criar_equipa' %}" id="create-team-form">
+				{% csrf_token %}
+				<div class="field-grid">
+					<div class="field">
+						<label for="team-name">Nome da equipa</label>
+						<input id="team-name" name="nome" type="text" value="{{ form_data.nome|default:'' }}" placeholder="Ex.: Lusitanos Gaming" minlength="3" maxlength="100" required>
+					</div>
+
+					<div class="field">
+						<label for="team-tag">Tag</label>
+						<input id="team-tag" name="tag" type="text" value="{{ form_data.tag|default:'' }}" placeholder="Ex.: LUS" minlength="3" maxlength="3" style="text-transform:uppercase" required>
+
+					</div>
+
+					<div class="field">
+						<label for="team-country">País</label>
+						<select id="team-country" name="pais" data-selected="{{ form_data.pais|default:'' }}">
+							{% include "core/_country_options.html" %}
+						</select>
+					</div>
+
+					<div class="field">
+						<label for="creator-role">A tua função na equipa</label>
+						<select id="creator-role" name="funcao" required>
+							<option value="IGL" {% if form_data.funcao == "IGL" or not form_data.funcao %}selected{% endif %}>IGL</option>
+							<option value="AWPer" {% if form_data.funcao == "AWPer" %}selected{% endif %}>AWPer</option>
+							<option value="Entry Fragger" {% if form_data.funcao == "Entry Fragger" %}selected{% endif %}>Entry Fragger</option>
+							<option value="Lurker" {% if form_data.funcao == "Lurker" %}selected{% endif %}>Lurker</option>
+							<option value="Support" {% if form_data.funcao == "Support" %}selected{% endif %}>Support</option>
+						</select>
+					</div>
+				</div>
+
+				<div class="form-actions">
+					<button class="btn btn-primary" type="submit">Criar equipa</button>
+					<a class="btn btn-ghost" href="{% url 'perfil' %}">Cancelar</a>
+				</div>
+			</form>
+		</section>
+
+		<aside class="panel">
+			<h2>Pré-visualização</h2>
+			<p class="panel-desc">Assim aparecerá a tua equipa na NEXUS ARENA.</p>
+			<div class="preview-card">
+				<div class="preview-top">
+					<div class="preview-badge" id="preview-tag">TAG</div>
+					<div class="preview-info">
+						<h3 id="preview-name">Nome da Equipa</h3>
+						<p id="preview-country">País não definido</p>
+					</div>
+				</div>
+			</div>
+		</aside>
+	</div>
+</main>
+
+<footer>
+	<div class="container footer-inner">
+		<span>&copy; 2026 NEXUS ARENA</span>
+		<div class="footer-links">
+			<a href="#">Termos de serviço</a>
+			<a href="#">Privacidade</a>
+		</div>
+	</div>
+</footer>
+
+<script>
+	const mobileMenu = document.querySelector(".mobile-menu");
+	const primaryNavigation = document.getElementById("primary-navigation");
+
+	if (mobileMenu && primaryNavigation) {
+		mobileMenu.addEventListener("click", () => {
+			const isOpen = mobileMenu.getAttribute("aria-expanded") === "true";
+			mobileMenu.setAttribute("aria-expanded", String(!isOpen));
+			mobileMenu.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+			primaryNavigation.classList.toggle("open", !isOpen);
+		});
+
+		primaryNavigation.addEventListener("click", (event) => {
+			if (event.target.closest("a")) {
+				mobileMenu.setAttribute("aria-expanded", "false");
+				mobileMenu.setAttribute("aria-label", "Abrir menu");
+				primaryNavigation.classList.remove("open");
+			}
+		});
+	}
+
+	const userDropdown = document.getElementById("userDropdown");
+	const userDropdownBtn = document.getElementById("userDropdownBtn");
+
+	if (userDropdown && userDropdownBtn) {
+		userDropdownBtn.addEventListener("click", (event) => {
+			event.stopPropagation();
+			const isOpen = userDropdown.classList.toggle("open");
+			userDropdownBtn.setAttribute("aria-expanded", String(isOpen));
+		});
+
+		document.addEventListener("click", (event) => {
+			if (!userDropdown.contains(event.target)) {
+				userDropdown.classList.remove("open");
+				userDropdownBtn.setAttribute("aria-expanded", "false");
+			}
+		});
+	}
+
+	// Pré-visualização em tempo real
+	const teamNameInput = document.getElementById("team-name");
+	const teamTagInput = document.getElementById("team-tag");
+	const teamCountrySelect = document.getElementById("team-country");
+
+	const previewName = document.getElementById("preview-name");
+	const previewTag = document.getElementById("preview-tag");
+	const previewCountry = document.getElementById("preview-country");
+
+	if (teamCountrySelect) {
+		const savedCountry = teamCountrySelect.getAttribute("data-selected");
+		teamCountrySelect.value = savedCountry || "";
+	}
+
+	function updatePreview() {
+		const nameVal = teamNameInput.value.trim();
+		const tagVal = teamTagInput.value.trim().toUpperCase();
+		const countryVal = teamCountrySelect.value;
+
+		previewName.textContent = nameVal || "Nome da Equipa";
+		previewTag.textContent = tagVal || "TAG";
+		previewCountry.textContent = countryVal || "País não definido";
+	}
+
+	teamNameInput.addEventListener("input", updatePreview);
+	teamTagInput.addEventListener("input", updatePreview);
+	teamCountrySelect.addEventListener("change", updatePreview);
+	updatePreview();
+</script>
+</body>
+</html>
