@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.3
+-- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Tempo de geração: 13-Nov-2026 às 18:30
--- Versão do servidor: 10.11.16-MariaDB
--- versão do PHP: 8.5.12
+-- Tempo de geração: 30-Nov-2026 às 18:44
+-- Versão do servidor: 10.4.32-MariaDB-log
+-- versão do PHP: 8.2.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,8 +18,23 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Base de dados: `bd_torneios`
+-- Banco de dados: `bd_torneios`
 --
+
+-- --------------------------------------------------------
+
+--
+-- Estrutura da tabela `convites_equipa`
+--
+
+CREATE TABLE `convites_equipa` (
+  `id` int(11) NOT NULL,
+  `equipa_id` int(11) NOT NULL,
+  `remetente_id` int(11) NOT NULL,
+  `destinatario_id` int(11) NOT NULL,
+  `tipo` tinyint(1) NOT NULL COMMENT '0: Convite, 1: Pedido de adesao',
+  `data_criacao` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -33,18 +48,20 @@ CREATE TABLE `equipas` (
   `tag` varchar(10) NOT NULL,
   `pais` varchar(60) DEFAULT NULL,
   `vitorias` int(11) NOT NULL DEFAULT 0,
-  `derrotas` int(11) NOT NULL DEFAULT 0
+  `derrotas` int(11) NOT NULL DEFAULT 0,
+  `criador_id` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Extraindo dados da tabela `equipas`
 --
 
-INSERT INTO `equipas` (`id`, `nome`, `tag`, `pais`, `vitorias`, `derrotas`) VALUES
-(1, 'Lusitanos Gaming', 'LUS', 'Portugal', 3, 1),
-(2, 'Brazil Storm', 'BST', 'Brasil', 2, 2),
-(3, 'European Wolves', 'EW', 'Alemanha', 4, 1),
-(4, 'Atlantic Five', 'ATF', 'Portugal', 1, 2);
+INSERT INTO `equipas` (`id`, `nome`, `tag`, `pais`, `vitorias`, `derrotas`, `criador_id`) VALUES
+(1, 'Lusitanos Gaming', 'LUS', 'Portugal', 3, 1, 1),
+(2, 'Brazil Storm', 'BST', 'Brasil', 2, 2, 6),
+(3, 'European Wolves', 'EUW', 'Alemanha', 4, 1, 9),
+(4, 'Atlantic Five', 'ATF', 'Portugal', 1, 2, 12),
+(5, 'Equipa Teste', 'TES', 'Itália', 0, 0, 13);
 
 -- --------------------------------------------------------
 
@@ -98,25 +115,24 @@ CREATE TABLE `inscricoes_torneio` (
   `torneio_id` int(11) NOT NULL,
   `equipa_id` int(11) NOT NULL,
   `data_inscricao` date NOT NULL,
-  `posicao_final` int(11) DEFAULT NULL,
-  `pontos` int(11) NOT NULL DEFAULT 0
+  `posicao_final` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Extraindo dados da tabela `inscricoes_torneio`
 --
 
-INSERT INTO `inscricoes_torneio` (`id`, `torneio_id`, `equipa_id`, `data_inscricao`, `posicao_final`, `pontos`) VALUES
-(1, 1, 1, '2026-09-20', NULL, 6),
-(2, 1, 2, '2026-09-21', NULL, 3),
-(3, 1, 3, '2026-09-22', NULL, 9),
-(4, 1, 4, '2026-09-23', NULL, 0),
-(5, 2, 1, '2026-09-25', NULL, 0),
-(6, 2, 2, '2026-09-26', NULL, 0),
-(7, 2, 3, '2026-09-27', NULL, 0),
-(8, 3, 1, '2026-08-20', 2, 6),
-(9, 3, 2, '2026-08-21', 3, 3),
-(10, 3, 3, '2026-08-22', 1, 9);
+INSERT INTO `inscricoes_torneio` (`id`, `torneio_id`, `equipa_id`, `data_inscricao`, `posicao_final`) VALUES
+(1, 1, 1, '2026-09-20', NULL),
+(2, 1, 2, '2026-09-21', NULL),
+(3, 1, 3, '2026-09-22', NULL),
+(4, 1, 4, '2026-09-23', NULL),
+(5, 2, 1, '2026-09-25', NULL),
+(6, 2, 2, '2026-09-26', NULL),
+(7, 2, 3, '2026-09-27', NULL),
+(8, 3, 1, '2026-08-20', 2),
+(9, 3, 2, '2026-08-21', 3),
+(10, 3, 3, '2026-08-22', 1);
 
 -- --------------------------------------------------------
 
@@ -127,28 +143,28 @@ INSERT INTO `inscricoes_torneio` (`id`, `torneio_id`, `equipa_id`, `data_inscric
 CREATE TABLE `jogadores` (
   `id` int(11) NOT NULL,
   `nickname` varchar(50) NOT NULL,
-  `nome_real` varchar(100) DEFAULT NULL,
-  `pais` varchar(60) DEFAULT NULL,
-  `steam_id` varchar(32) DEFAULT NULL
+  `pais` varchar(60) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Extraindo dados da tabela `jogadores`
 --
 
-INSERT INTO `jogadores` (`id`, `nickname`, `nome_real`, `pais`, `steam_id`) VALUES
-(1, 'ShadowPT', 'João Silva', 'Portugal', '76561198000000001'),
-(2, 'Frost', 'Pedro Costa', 'Portugal', '76561198000000002'),
-(3, 'Viper', 'Miguel Santos', 'Portugal', '76561198000000003'),
-(4, 'Blaze', 'André Martins', 'Portugal', '76561198000000004'),
-(5, 'Sn1per', 'Tiago Ferreira', 'Portugal', '76561198000000005'),
-(6, 'Ace', 'Lucas Oliveira', 'Brasil', '76561198000000006'),
-(7, 'Ghost', 'Rafael Lima', 'Brasil', '76561198000000007'),
-(8, 'Raptor', 'Daniel Alves', 'Brasil', '76561198000000008'),
-(9, 'Nova', 'Martin Novak', 'República Checa', '76561198000000009'),
-(10, 'Hunter', 'Lukas Meyer', 'Alemanha', '76561198000000010'),
-(11, 'Echo', 'David Müller', 'Alemanha', '76561198000000011'),
-(12, 'Reaper', 'Alex Turner', 'Reino Unido', '76561198000000012');
+INSERT INTO `jogadores` (`id`, `nickname`, `pais`) VALUES
+(1, 'ShadowPT', 'Portugal'),
+(2, 'Frost', 'Portugal'),
+(3, 'Viper', 'Portugal'),
+(4, 'Blaze', 'Portugal'),
+(5, 'Sn1per', 'Portugal'),
+(6, 'Ace', 'Brasil'),
+(7, 'Ghost', 'Brasil'),
+(8, 'Raptor', 'Brasil'),
+(9, 'Nova', 'República Checa'),
+(10, 'Hunter', 'Alemanha'),
+(11, 'Echo', 'Alemanha'),
+(12, 'Reaper', 'Reino Unido'),
+(13, 'Teste', 'Itália'),
+(14, 'teste1', NULL);
 
 -- --------------------------------------------------------
 
@@ -160,7 +176,7 @@ CREATE TABLE `jogador_equipa` (
   `id` int(11) NOT NULL,
   `jogador_id` int(11) NOT NULL,
   `equipa_id` int(11) NOT NULL,
-  `funcao` enum('IGL','AWPer','Entry Fragger','Rifler','Support','Coach') NOT NULL DEFAULT 'Rifler',
+  `funcao` enum('IGL','AWPer','Entry Fragger','Lurker','Support','Coach') NOT NULL DEFAULT 'Lurker',
   `data_entrada` date NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -172,15 +188,16 @@ INSERT INTO `jogador_equipa` (`id`, `jogador_id`, `equipa_id`, `funcao`, `data_e
 (1, 1, 1, 'IGL', '2026-01-10'),
 (2, 2, 1, 'AWPer', '2026-01-10'),
 (3, 3, 1, 'Entry Fragger', '2026-01-10'),
-(4, 4, 1, 'Rifler', '2026-01-10'),
+(4, 4, 1, 'Lurker', '2026-01-10'),
 (5, 5, 1, 'Support', '2026-01-10'),
 (6, 6, 2, 'IGL', '2026-02-01'),
 (7, 7, 2, 'AWPer', '2026-02-01'),
 (8, 8, 2, 'Entry Fragger', '2026-02-01'),
 (9, 9, 3, 'IGL', '2026-03-01'),
-(10, 10, 3, 'Rifler', '2026-03-01'),
+(10, 10, 3, 'Lurker', '2026-03-01'),
 (11, 11, 3, 'AWPer', '2026-03-01'),
-(12, 12, 4, 'Rifler', '2026-04-01');
+(12, 12, 4, 'Lurker', '2026-04-01'),
+(13, 13, 5, 'AWPer', '2026-11-30');
 
 -- --------------------------------------------------------
 
@@ -301,7 +318,6 @@ INSERT INTO `torneios` (`id`, `nome`, `jogo`, `data_inicio`, `data_fim`, `format
 
 CREATE TABLE `utilizadores` (
   `id` int(11) NOT NULL,
-  `nome` varchar(100) NOT NULL,
   `nickname` varchar(50) NOT NULL,
   `email` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
@@ -312,12 +328,23 @@ CREATE TABLE `utilizadores` (
 -- Extraindo dados da tabela `utilizadores`
 --
 
-INSERT INTO `utilizadores` (`id`, `nome`, `nickname`, `email`, `password`, `data_registo`) VALUES
-(1, 'diogo', 'diogo2', 'diogo@email.com', 'pbkdf2_sha256$1500000$ayFxrZcXc7LgUMVHrQ5wxw$r1QGuxwekHPcZyIVQnxsLvMmZvolJ7UzcvSOEfWOzlw=', '2026-11-13 16:14:24');
+INSERT INTO `utilizadores` (`id`, `nickname`, `email`, `password`, `data_registo`) VALUES
+(1, 'diogo2', 'diogo@email.com', 'pbkdf2_sha256$1500000$ayFxrZcXc7LgUMVHrQ5wxw$r1QGuxwekHPcZyIVQnxsLvMmZvolJ7UzcvSOEfWOzlw=', '2026-11-13 16:14:24'),
+(2, 'Teste', 'teste@email.com', 'pbkdf2_sha256$1500000$0fWtoXDaUhD8yqXONOQNRb$rDuqksWvuo8NoYBoRLTZFBkTQZNNYmVSwcAT0/7ZU/c=', '2026-11-30 12:01:20'),
+(3, 'teste1', 'teste1@email.com', 'pbkdf2_sha256$1500000$WWKICTWX9VpAHG9QiNGjVD$n9LqOJ3mfkxrfhI0g2perMbuqwJxs49iuo93XAm48d0=', '2026-11-30 13:03:02');
 
 --
 -- Índices para tabelas despejadas
 --
+
+--
+-- Índices para tabela `convites_equipa`
+--
+ALTER TABLE `convites_equipa`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `equipa_id` (`equipa_id`),
+  ADD KEY `remetente_id` (`remetente_id`),
+  ADD KEY `destinatario_id` (`destinatario_id`);
 
 --
 -- Índices para tabela `equipas`
@@ -325,7 +352,9 @@ INSERT INTO `utilizadores` (`id`, `nome`, `nickname`, `email`, `password`, `data
 ALTER TABLE `equipas`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `nome` (`nome`),
-  ADD UNIQUE KEY `tag` (`tag`);
+  ADD UNIQUE KEY `tag` (`tag`),
+  ADD KEY `criador_id` (`criador_id`),
+  ADD KEY `equipas_ibfk_2` (`criador_id`,`id`);
 
 --
 -- Índices para tabela `estatisticas_jogador`
@@ -348,8 +377,7 @@ ALTER TABLE `inscricoes_torneio`
 --
 ALTER TABLE `jogadores`
   ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `nickname` (`nickname`),
-  ADD UNIQUE KEY `steam_id` (`steam_id`);
+  ADD UNIQUE KEY `nickname` (`nickname`);
 
 --
 -- Índices para tabela `jogador_equipa`
@@ -357,6 +385,7 @@ ALTER TABLE `jogadores`
 ALTER TABLE `jogador_equipa`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `jogador_id` (`jogador_id`),
+  ADD UNIQUE KEY `jogador_equipa_idx` (`jogador_id`,`equipa_id`),
   ADD KEY `equipa_id` (`equipa_id`);
 
 --
@@ -404,10 +433,16 @@ ALTER TABLE `utilizadores`
 --
 
 --
+-- AUTO_INCREMENT de tabela `convites_equipa`
+--
+ALTER TABLE `convites_equipa`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
 -- AUTO_INCREMENT de tabela `equipas`
 --
 ALTER TABLE `equipas`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT de tabela `estatisticas_jogador`
@@ -425,13 +460,13 @@ ALTER TABLE `inscricoes_torneio`
 -- AUTO_INCREMENT de tabela `jogadores`
 --
 ALTER TABLE `jogadores`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- AUTO_INCREMENT de tabela `jogador_equipa`
 --
 ALTER TABLE `jogador_equipa`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
 
 --
 -- AUTO_INCREMENT de tabela `mapas`
@@ -461,11 +496,26 @@ ALTER TABLE `torneios`
 -- AUTO_INCREMENT de tabela `utilizadores`
 --
 ALTER TABLE `utilizadores`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- Restrições para despejos de tabelas
 --
+
+--
+-- Limitadores para a tabela `convites_equipa`
+--
+ALTER TABLE `convites_equipa`
+  ADD CONSTRAINT `convites_equipa_ibfk_1` FOREIGN KEY (`equipa_id`) REFERENCES `equipas` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `convites_equipa_ibfk_2` FOREIGN KEY (`remetente_id`) REFERENCES `jogadores` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `convites_equipa_ibfk_3` FOREIGN KEY (`destinatario_id`) REFERENCES `jogadores` (`id`) ON DELETE CASCADE;
+
+--
+-- Limitadores para a tabela `equipas`
+--
+ALTER TABLE `equipas`
+  ADD CONSTRAINT `equipas_ibfk_1` FOREIGN KEY (`criador_id`) REFERENCES `jogadores` (`id`),
+  ADD CONSTRAINT `equipas_ibfk_2` FOREIGN KEY (`criador_id`,`id`) REFERENCES `jogador_equipa` (`jogador_id`, `equipa_id`);
 
 --
 -- Limitadores para a tabela `estatisticas_jogador`
