@@ -295,41 +295,29 @@
 			border:1px solid rgba(0,210,255,.2);
 		}
 
-		/* POP-UP STYLES */
+		/* POP-UP STYLES DETALHADO */
 		.popup-overlay {
 			display: none;
 			position: fixed;
 			inset: 0;
-			background: rgba(0,0,0,0.8);
+			background: rgba(0,0,0,0.85);
 			z-index: 100;
 			justify-content: center;
 			align-items: center;
+			padding: 20px;
+			overflow-y: auto;
 		}
 		.popup-box {
 			background: var(--panel);
 			border: 1px solid var(--line);
 			padding: 30px;
-			border-radius: 16px;
-			width: min(420px, 90%);
+			border-radius: 20px;
+			width: min(750px, 100%);
+			max-height: 90vh;
+			overflow-y: auto;
 			text-align: left;
 			position: relative;
-			box-shadow: 0 20px 50px rgba(0,0,0,.6);
-		}
-		.popup-box h3 {
-			color: var(--cyan);
-			margin-top: 0;
-			font-size: 22px;
-			border-bottom: 1px solid var(--line);
-			padding-bottom: 10px;
-		}
-		.popup-info {
-			color: var(--muted);
-			font-size: 14px;
-			line-height: 1.8;
-			margin: 20px 0;
-		}
-		.popup-info strong {
-			color: #fff;
+			box-shadow: 0 25px 60px rgba(0,0,0,.7);
 		}
 		.popup-close {
 			width: 100%;
@@ -341,6 +329,7 @@
 			font-weight: bold;
 			cursor: pointer;
 			transition: filter .2s;
+			margin-top: 20px;
 		}
 		.popup-close:hover {
 			filter: brightness(1.1);
@@ -433,6 +422,7 @@
 		<div class="grid-teams" id="teams-container">
 			{% for equipa in equipas %}
 			<div class="team-card" 
+				data-id="{{ equipa.id }}"
 				data-name="{{ equipa.nome|lower }}" 
 				data-region="{{ equipa.pais }}"
 				data-wins="{{ equipa.vitorias }}"
@@ -478,21 +468,22 @@
 				<tbody id="players-container">
 					{% for jogador in jogadores %}
 					<tr class="player-row" 
-						data-name="{{ jogador.1|lower }}" 
-						data-team="{{ jogador.3|default:''|lower }}" 
-						data-region="{{ jogador.2 }}"
-						data-role="{{ jogador.4|default:'Rifler' }}"
-						data-kda="{{ jogador.5|default:0 }}">
+						data-id="{{ jogador.id }}"
+						data-name="{{ jogador.nickname|lower }}" 
+						data-team="{{ jogador.equipa_nome|default:''|lower }}" 
+						data-region="{{ jogador.pais }}"
+						data-role="{{ jogador.funcao }}"
+						data-kda="{{ jogador.kda|floatformat:2 }}">
 						<td>
 							<div class="player-cell">
-								<div class="player-avatar">{{ jogador.1|slice:":2"|upper }}</div>
-								<span>{{ jogador.1 }}</span>
+								<div class="player-avatar">{{ jogador.nickname|slice:":2"|upper }}</div>
+								<span>{{ jogador.nickname }}</span>
 							</div>
 						</td>
-						<td>{{ jogador.3|default:"Sem Equipa" }}</td>
-						<td><span class="badge-role">{{ jogador.4|default:"Rifler" }}</span></td>
-						<td>{{ jogador.2|default:"N/D" }}</td>
-						<td><strong>{{ jogador.5|default:0|floatformat:2 }}</strong></td>
+						<td>{{ jogador.equipa_nome|default:"Sem Equipa" }}</td>
+						<td><span class="badge-role">{{ jogador.funcao }}</span></td>
+						<td>{{ jogador.pais|default:"N/D" }}</td>
+						<td><strong>{{ jogador.kda|floatformat:2 }}</strong></td>
 					</tr>
 					{% empty %}
 					<tr>
@@ -507,8 +498,7 @@
 
 <div id="community-popup" class="popup-overlay">
 	<div class="popup-box">
-		<h3 id="popup-title">Detalhes</h3>
-		<div class="popup-info" id="popup-content"></div>
+		<div id="popup-content"></div>
 		<button class="popup-close" onclick="closePopup()">Fechar</button>
 	</div>
 </div>
@@ -517,7 +507,7 @@
 	<div class="footer-inner">
 		<span>&copy; 2026 NEXUS ARENA</span>
 		<div class="footer-links">
-			<a href="#">Termos de servi&ccedil;o</a>
+			<a href="#">Termos de serviço</a>
 			<a href="#">Privacidade</a>
 		</div>
 	</div>
@@ -535,11 +525,62 @@
 	const playerRoleFilter = document.getElementById("player-role-filter");
 
 	const popupOverlay = document.getElementById("community-popup");
-	const popupTitle = document.getElementById("popup-title");
 	const popupContent = document.getElementById("popup-content");
 
 	const mobileMenu = document.querySelector(".mobile-menu");
 	const primaryNavigation = document.getElementById("primary-navigation");
+
+	// Dados detalhados das equipas injetados do backend
+	const equipasData = {
+		{% for equipa in equipas %}
+		"{{ equipa.id }}": {
+			name: "{{ equipa.nome }}",
+			tag: "{{ equipa.tag }}",
+			pais: "{{ equipa.pais|default:'N/D' }}",
+			vitorias: "{{ equipa.vitorias }}",
+			derrotas: "{{ equipa.derrotas }}",
+			num_membros: "{{ equipa.num_membros }}",
+			torneios: "{{ equipa.torneios_disputados }}",
+			membros: [
+				{% for m in equipa.membros %}
+				{
+					nickname: "{{ m.nickname }}",
+					funcao: "{{ m.funcao }}",
+					data_entrada: "{{ m.data_entrada }}",
+					eh_capitao: {% if m.eh_capitao %}true{% else %}false{% endif %}
+				},
+				{% endfor %}
+			],
+			jogos: [
+				{% for j in equipa.proximos_jogos %}
+				{
+					torneio: "{{ j.torneio.nome }}",
+					vs: "{% if j.equipa1_id == equipa.id %}vs {{ j.equipa2.nome }}{% else %}vs {{ j.equipa1.nome }}{% endif %}",
+					data: "{{ j.data_jogo|date:'d/m/Y H:i' }}"
+				},
+				{% endfor %}
+			]
+		},
+		{% endfor %}
+	};
+
+	// Dados detalhados dos jogadores injetados do backend
+	const jogadoresData = {
+		{% for jogador in jogadores %}
+		"{{ jogador.id }}": {
+			nickname: "{{ jogador.nickname }}",
+			iniciais: "{{ jogador.nickname|slice:':2'|upper }}",
+			pais: "{{ jogador.pais }}",
+			equipa_nome: "{{ jogador.equipa_nome|default:'' }}",
+			equipa_tag: "{{ jogador.equipa_tag|default:'' }}",
+			funcao: "{{ jogador.funcao }}",
+			partidas_jogadas: "{{ jogador.partidas_jogadas }}",
+			taxa_vitoria: "{{ jogador.taxa_vitoria }}",
+			kda_medio: "{{ jogador.kda|floatformat:2 }}",
+			torneios_disputados: "{{ jogador.torneios_disputados }}"
+		},
+		{% endfor %}
+	};
 
 	mobileMenu.addEventListener("click", () => {
 		const isOpen = mobileMenu.getAttribute("aria-expanded") === "true";
@@ -594,39 +635,146 @@
 		filterContent();
 	});
 
+	// Abertura do Popup Detalhado para Equipas
 	document.querySelectorAll(".team-card").forEach(card => {
 		card.addEventListener("click", () => {
-			const name = card.querySelector("h3").textContent;
-			const region = card.getAttribute("data-region");
-			const wins = card.getAttribute("data-wins");
-			const losses = card.getAttribute("data-losses");
+			const id = card.getAttribute("data-id");
+			const eq = equipasData[id];
+			if(!eq) return;
 
-			popupTitle.textContent = "Detalhes da Equipa";
+			let membrosHtml = eq.membros.length > 0 ? eq.membros.map(m => `
+				<tr style="border-bottom:1px solid rgba(255,255,255,.05);">
+					<td style="padding:10px 0;">
+						<div style="font-weight:700;color:#fff;">${m.nickname}</div>
+						${m.eh_capitao ? '<div style="font-size:11px;color:var(--cyan);font-weight:600;">Capitão</div>' : ''}
+					</td>
+					<td style="padding:10px 0;"><span class="badge-role">${m.funcao}</span></td>
+					<td style="padding:10px 0;color:var(--muted);">${m.data_entrada}</td>
+				</tr>
+			`).join('') : '<tr><td colspan="3" style="padding:10px 0;color:var(--muted);">Sem membros registados.</td></tr>';
+
+			let jogosHtml = eq.jogos.length > 0 ? eq.jogos.map(j => `
+				<div style="padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:rgba(5,8,17,.6);display:flex;justify-content:space-between;align-items:center;">
+					<div>
+						<div style="font-size:11px;color:var(--cyan);font-weight:800;text-transform:uppercase;">${j.torneio}</div>
+						<div style="font-size:13px;font-weight:700;color:#fff;">${j.vs}</div>
+					</div>
+					<div style="font-size:11px;color:var(--muted);">${j.data}</div>
+				</div>
+			`).join('') : '<p style="color:var(--muted);font-size:13px;margin:0;">Não existem jogos agendados para breve.</p>';
+
 			popupContent.innerHTML = `
-				Nome: <strong>${name}</strong><br>
-				Pa&iacute;s: <strong>${region || 'N/D'}</strong><br>
-				Vit&oacute;rias: <strong>${wins}</strong><br>
-				Derrotas: <strong>${losses}</strong>
+				<!-- Cabeçalho Principal -->
+				<div style="background:rgba(5,8,17,.6);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;">
+					<div style="display:flex;align-items:center;gap:15px;">
+						<div class="team-icon" style="width:52px;height:52px;font-size:15px;">${eq.tag}</div>
+						<div>
+							<h3 style="margin:0 0 4px;font-size:20px;color:#fff;border:0;padding:0;">${eq.name}</h3>
+							<div style="font-size:12px;color:var(--muted);">${eq.pais}</div>
+						</div>
+					</div>
+					<div style="text-align:right;">
+						<div style="font-size:16px;font-weight:900;color:#fff;">${eq.vitorias}-${eq.derrotas}</div>
+						<div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Registo</div>
+					</div>
+				</div>
+
+				<!-- Estatísticas Resumidas -->
+				<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;">
+					<div style="background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:12px;padding:14px;">
+						<div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Jogadores no plantel</div>
+						<div style="font-size:18px;font-weight:900;color:var(--cyan);">${eq.num_membros}/5</div>
+					</div>
+					<div style="background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:12px;padding:14px;">
+						<div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Torneios disputados</div>
+						<div style="font-size:18px;font-weight:900;color:#fff;">${eq.torneios}</div>
+					</div>
+					<div style="background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:12px;padding:14px;">
+						<div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Estado da equipa</div>
+						<div style="font-size:18px;font-weight:900;color:var(--cyan);">Ativa</div>
+					</div>
+				</div>
+
+				<!-- Secções Plantel e Próximos Jogos -->
+				<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+					<div style="background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:14px;padding:18px;">
+						<h4 style="margin:0 0 14px;font-size:14px;color:#fff;border-bottom:1px solid var(--line);padding-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">Plantel</h4>
+						<table style="width:100%;border-collapse:collapse;font-size:13px;">
+							<thead>
+								<tr style="color:var(--muted);text-align:left;font-size:11px;text-transform:uppercase;">
+									<th style="padding-bottom:6px;">Jogador</th>
+									<th style="padding-bottom:6px;">Função</th>
+									<th style="padding-bottom:6px;">Desde</th>
+								</tr>
+							</thead>
+							<tbody>${membrosHtml}</tbody>
+						</table>
+					</div>
+
+					<div style="background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;">
+						<h4 style="margin:0 0 14px;font-size:14px;color:#fff;border-bottom:1px solid var(--line);padding-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">Próximos Jogos</h4>
+						<div style="flex:1;display:flex;flex-direction:column;justify-content:center;">${jogosHtml}</div>
+					</div>
+				</div>
 			`;
 			popupOverlay.style.display = "flex";
 		});
 	});
 
+	// Abertura do Popup Detalhado para Jogadores
 	document.querySelectorAll(".player-row").forEach(row => {
 		row.addEventListener("click", () => {
-			const name = row.querySelector(".player-cell span").textContent;
-			const team = row.children[1].textContent;
-			const role = row.children[2].textContent;
-			const region = row.children[3].textContent;
-			const kda = row.children[4].textContent;
+			const id = row.getAttribute("data-id");
+			const jg = jogadoresData[id];
+			if(!jg) return;
 
-			popupTitle.textContent = "Detalhes do Jogador";
+			let paisTag = jg.pais ? `
+				<span style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);">${jg.pais}</span>
+			` : '';
+
+			let equipaTag = jg.equipa_nome ? `
+				<span style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(0,210,255,.1);border:1px solid rgba(0,210,255,.25);color:var(--cyan);">
+					${jg.equipa_tag ? '[' + jg.equipa_tag + '] ' : ''}${jg.equipa_nome}
+				</span>
+			` : '';
+
 			popupContent.innerHTML = `
-				Nickname: <strong>${name}</strong><br>
-				Equipa: <strong>${team}</strong><br>
-				Fun&ccedil;&atilde;o: <strong>${role}</strong><br>
-				Pa&iacute;s: <strong>${region}</strong><br>
-				KDA M&eacute;dio: <strong>${kda}</strong>
+				<!-- Cabeçalho Principal -->
+				<div style="background:rgba(5,8,17,.6);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+					<div style="width:62px;height:62px;border-radius:16px;background:linear-gradient(135deg,rgba(0,210,255,.25),rgba(255,42,75,.2));border:1px solid rgba(0,210,255,.35);display:grid;place-items:center;font-size:20px;font-weight:900;color:#fff;flex-shrink:0;">
+						${jg.iniciais}
+					</div>
+					<div>
+						<h3 style="margin:0 0 8px;font-size:22px;color:#fff;border:0;padding:0;">${jg.nickname}</h3>
+						<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+							<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);color:#34d399;">
+								<span style="width:6px;height:6px;border-radius:50%;background:#34d399;"></span>Perfil ativo
+							</span>
+							${paisTag}
+							${equipaTag}
+						</div>
+					</div>
+				</div>
+
+				<!-- Estatísticas Resumidas (4 cartões com KDA médio) -->
+				<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;">
+					<div style="background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:12px;padding:16px;">
+						<div style="font-size:20px;font-weight:900;color:var(--cyan);margin-bottom:4px;">${jg.partidas_jogadas}</div>
+						<div style="font-size:12px;color:var(--muted);">Partidas jogadas</div>
+					</div>
+					<div style="background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:12px;padding:16px;">
+						<div style="font-size:20px;font-weight:900;color:var(--cyan);margin-bottom:4px;">${jg.taxa_vitoria}</div>
+						<div style="font-size:12px;color:var(--muted);">Taxa de vit&oacute;ria</div>
+					</div>
+					<div style="background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:12px;padding:16px;">
+						<div style="font-size:20px;font-weight:900;color:var(--cyan);margin-bottom:4px;">${jg.kda_medio}</div>
+						<div style="font-size:12px;color:var(--muted);">KDA m&eacute;dio</div>
+					</div>
+					<div style="background:rgba(15,23,42,.6);border:1px solid var(--line);border-radius:12px;padding:16px;">
+						<div style="font-size:20px;font-weight:900;color:var(--cyan);margin-bottom:4px;">${jg.torneios_disputados}</div>
+						<div style="font-size:12px;color:var(--muted);">Torneios disputados</div>
+					</div>
+				</div>
 			`;
 			popupOverlay.style.display = "flex";
 		});
@@ -635,6 +783,10 @@
 	function closePopup() {
 		popupOverlay.style.display = "none";
 	}
+
+	popupOverlay.addEventListener("click", (e) => {
+		if(e.target === popupOverlay) closePopup();
+	});
 
 	function filterContent() {
 		const query = searchInput.value.toLowerCase();

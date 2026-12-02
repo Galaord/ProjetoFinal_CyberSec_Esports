@@ -247,14 +247,14 @@
     <p class="hero-copy">Torneios e comunidades para jogadores que querem transformar cada partida numa experiencia única. Entra, encontra o teu desafio e prova o que vales.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#torneios">Começar a jogar</a>
-      <a class="btn btn-ghost" href="#jogos">Ver jogos</a>
+      <a class="btn btn-ghost" href="{% url 'jogos' %}">Ver jogos</a>
     </div>
-    <div class="trust"><span>+12K jogadores</span><span>+340 torneios</span></div>
+    <div class="trust"><span>{{ total_jogadores }} Jogadores</span><span>{{ total_torneios }} Torneios</span></div>
   </div>
   <div class="arena" aria-label="Pré-visualização da plataforma">
     <div class="arena-top"><i class="dot"></i><i class="dot"></i><i class="dot"></i><div class="arena-search"></div></div>
     <div class="arena-body">
-      <div class="feature"><div class="feature-title">NIGHTFALL CUP</div><div class="feature-meta">Prêmio de 5.000 €</div></div>
+      <div class="feature"><div class="feature-title">CS2 Portugal Cup 2026</div><div class="feature-meta">Prêmio de 5.000 €</div></div>
     </div>
   </div>
 </section>
@@ -273,7 +273,7 @@
   <div class="ranking-grid">
     <!-- Coluna Esquerda: Top 5 Jogadores por KDA -->
     <div class="panel-box">
-      <h3 style="color: var(--cyan);">Top 5 Jogadores (KDA)</h3>
+      <h3 style="color: var(--cyan);">Top 5 Jogadores</h3>
       <ul class="ranking-list">
         {% for jogador in top_jogadores %}
         <li class="ranking-item">
@@ -288,7 +288,7 @@
 
     <!-- Coluna Direita: Top 5 Equipas por Winrate -->
     <div class="panel-box">
-      <h3 style="color: var(--red);">Top 5 Equipas (Winrate)</h3>
+      <h3 style="color: var(--red);">Top 5 Equipas</h3>
       <ul class="ranking-list">
         {% for equipa in top_equipas %}
         <li class="ranking-item">
@@ -319,15 +319,10 @@
     <article class="tournament">
       <div class="t-top">
         <span class="tag">Recente</span>
-        <span class="prize">{{ torneio.premio|default:"€500" }}</span>
       </div>
       <h3>{{ torneio.nome }}</h3>
       <p>Início: {{ torneio.data_inicio|date:"d/m/Y" }}</p>
       <div class="progress"><i style="width: 75%;"></i></div>
-      <div class="t-foot">
-        <span>Inscrições abertas</span>
-        <span>Ativo</span>
-      </div>
     </article>
     {% empty %}
     <p style="color: var(--muted);">Não existem torneios recentes para exibir.</p>
@@ -338,10 +333,10 @@
 
 <section class="container" id="ranking">
   <div class="stats">
-    <div class="stat"><b>12K+</b><span>Jogadores ativos</span></div>
-    <div class="stat"><b>340+</b><span>Torneios</span></div>
-    <div class="stat"><b>€86K</b><span>Prémios este mês</span></div>
-    <div class="stat"><b>98%</b><span>Matchmaking concluído</span></div>
+    <div class="stat"><b>{{ total_jogadores }}+</b><span>Jogadores ativos</span></div>
+    <div class="stat"><b>{{ total_torneios }}+</b><span>Torneios</span></div>
+    <div class="stat"><b>€5K</b><span>Prémios este mês</span></div>
+    <div class="stat"><b>{{ matchmaking_pct }}%</b><span>Matchmaking concluído</span></div>
   </div>
 </section>
 <section class="section" id="comunidade">
@@ -350,7 +345,9 @@
     <div class="kicker">A tua próxima vitória começa aqui</div>
     <h2>Pronto para entrar na arena?</h2>
     <p>Cria o teu perfil, encontra uma equipa e começa a jogar agora mesmo.</p>
-    <div class="hero-cta"><a class="btn btn-primary" href="{% url 'comunidade' %}">Explorar comunidade</a><a class="btn btn-ghost" href="{% url 'registo' %}">Criar conta</a><a class="btn btn-ghost" href="{% url 'login' %}">Entrar</a></div>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="{% url 'comunidade' %}">Explorar comunidade</a>
+    </div>
   </div>
 </div>
 </section>
@@ -358,7 +355,7 @@
 <footer>
 <div class="container footer-inner">
   <span>© 2026 NEXUS ARENA</span>
-  <div class="footer-links"><a href="#">Termos de serviço</a><a href="{% url 'teste' %}">Privacidade</a></div>
+  <div class="footer-links"><a href="#">Termos de serviço</a><a href="#">Privacidade</a></div>
 </div>
 </footer>
 </body>
