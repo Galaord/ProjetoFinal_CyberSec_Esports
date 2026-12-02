@@ -1,6 +1,6 @@
 To do list - Website
 
-Diogo: Alterar página inicial.
+Diogo:
 Adicionar opção de criar torneios
 Remover login de admin (para a versão segura, na vulnerável pode ficar)
 
