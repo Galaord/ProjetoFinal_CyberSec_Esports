@@ -21,5 +21,4 @@ urlpatterns = [
     path('equipa/minha/', views.minha_equipa_view, name='minha_equipa'),
     path('notificacoes/', views.notificacoes_view, name='notificacoes'),
     path('notificacoes/<int:notif_id>/<str:acao>/', views.responder_notificacao_view, name='responder_notificacao'),
-    path('teste/', views.teste_view, name='teste'),
 ]

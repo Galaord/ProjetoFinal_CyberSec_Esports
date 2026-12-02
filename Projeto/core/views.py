@@ -26,18 +26,38 @@ def get_equipa_utilizador_id(request):
 
 def pagina_inicial(request):
     with connection.cursor() as cursor:
+        # Top 5 Jogadores por KDA corrigido (sem duplicados)
         cursor.execute("""
             SELECT j.nickname, 
-                   (COALESCE(e.kills, 0) + COALESCE(e.assists, 0)) / GREATEST(COALESCE(e.deaths, 1), 1) AS kda
-            FROM estatisticas_jogador e
-            JOIN jogadores j ON e.jogador_id = j.id
+                   (COALESCE(SUM(e.kills), 0) + COALESCE(SUM(e.assists), 0)) / GREATEST(COALESCE(SUM(e.deaths), 1), 1) AS kda
+            FROM jogadores j
+            LEFT JOIN estatisticas_jogador e ON j.id = e.jogador_id
+            GROUP BY j.id, j.nickname
             ORDER BY kda DESC 
             LIMIT 5
         """)
         top_jogadores = cursor.fetchall()
 
+        # Contagem real de jogadores
+        cursor.execute("SELECT COUNT(*) FROM jogadores")
+        total_jogadores = cursor.fetchone()[0] or 0
+
+        # Contagem real de torneios
+        cursor.execute("SELECT COUNT(*) FROM torneios")
+        total_torneios = cursor.fetchone()[0] or 0
+
+        # Percentagem de Matchmaking concluído (Partidas com estado 'Concluida' / Total de partidas)
+        cursor.execute("""
+            SELECT 
+                (SUM(CASE WHEN estado = 'Concluida' THEN 1 ELSE 0 END) * 100.0) / GREATEST(COUNT(*), 1)
+            FROM partidas_torneio
+        """)
+        mm_row = cursor.fetchone()
+        matchmaking_pct = round(mm_row[0]) if mm_row and mm_row[0] is not None else 100
+
+    # Top 5 Equipas com winrate corrigido
     top_equipas = Equipa.objects.all().extra(
-        select={'winrate': 'vitorias / (vitorias + derrotas + 0.01) * 100'}
+        select={'winrate': 'vitorias / GREATEST(vitorias + derrotas, 1) * 100'}
     ).order_by('-vitorias')[:5]
 
     torneios_recentes = Torneio.objects.all().order_by('-data_inicio')[:3]
@@ -46,6 +66,9 @@ def pagina_inicial(request):
         'top_jogadores': top_jogadores,
         'top_equipas': top_equipas,
         'torneios_recentes': torneios_recentes,
+        'total_jogadores': total_jogadores,
+        'total_torneios': total_torneios,
+        'matchmaking_pct': matchmaking_pct,
         'equipa_utilizador_id': get_equipa_utilizador_id(request),
     }
     
@@ -66,28 +89,79 @@ def comunidade(request):
     equipas = []
     for eq in equipas_raw:
         eq_id, nome, tag, pais, vitorias, derrotas, num_membros = eq
+        
+        # Buscar plantel detalhado da equipa
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT je.id, j.nickname, je.funcao, je.data_entrada, (je.jogador_id = (SELECT criador_id FROM equipas WHERE id = %s)) AS eh_capitao
+                FROM jogador_equipa je
+                JOIN jogadores j ON je.jogador_id = j.id
+                WHERE je.equipa_id = %s
+            """, [eq_id, eq_id])
+            membros = [{'nickname': r[1], 'funcao': r[2], 'data_entrada': r[3], 'eh_capitao': r[4]} for r in cursor.fetchall()]
+
+        # Contar torneios disputados pela equipa
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT COUNT(DISTINCT torneio_id) FROM inscricoes_torneio WHERE equipa_id = %s", [eq_id])
+            torneios_count = cursor.fetchone()[0] or 0
+
+        # Próximos jogos da equipa
+        proximos_jogos = PartidaTorneio.objects.filter(
+            (models.Q(equipa1_id=eq_id) | models.Q(equipa2_id=eq_id)),
+            estado='Agendada'
+        ).select_related('torneio', 'equipa1', 'equipa2').order_by('data_jogo')[:3]
+
         equipas.append({
             'id': eq_id,
             'nome': nome,
             'tag': tag,
-            'pais': pais or '',
+            'pais': pais or 'N/D',
             'vitorias': vitorias,
             'derrotas': derrotas,
             'num_membros': num_membros,
-            'disponivel': num_membros < 5
+            'disponivel': num_membros < 5,
+            'torneios_disputados': torneios_count,
+            'membros': membros,
+            'proximos_jogos': list(proximos_jogos)
         })
 
     with connection.cursor() as cursor:
         cursor.execute("""
             SELECT j.id, j.nickname, j.pais, eq.nome AS equipa_nome, je.funcao,
-                   (COALESCE(SUM(es.kills), 0) + COALESCE(SUM(es.assists), 0)) / GREATEST(COALESCE(SUM(es.deaths), 1), 1) AS kda
+                   (COALESCE(SUM(es.kills), 0) + COALESCE(SUM(es.assists), 0)) / GREATEST(COALESCE(SUM(es.deaths), 1), 1) AS kda,
+                   COALESCE(SUM(es.kills), 0) / GREATEST(COALESCE(SUM(es.deaths), 1), 1) AS kd_medio,
+                   COUNT(DISTINCT CASE WHEN pt.estado = 'Concluida' THEN pt.id END) AS partidas_jogadas,
+                   COUNT(DISTINCT CASE WHEN pt.estado = 'Concluida' AND pt.vencedor_id IS NOT NULL AND pt.vencedor_id = je.equipa_id THEN pt.id END) AS vitorias,
+                   COUNT(DISTINCT CASE WHEN pt.estado = 'Concluida' THEN pt.torneio_id END) AS torneios_disputados,
+                   eq.tag AS equipa_tag
             FROM jogadores j
             LEFT JOIN jogador_equipa je ON j.id = je.jogador_id
             LEFT JOIN equipas eq ON je.equipa_id = eq.id
             LEFT JOIN estatisticas_jogador es ON j.id = es.jogador_id
-            GROUP BY j.id, j.nickname, j.pais, eq.nome, je.funcao
+            LEFT JOIN partida_mapa pm ON es.partida_mapa_id = pm.id
+            LEFT JOIN partidas_torneio pt ON pm.partida_id = pt.id
+            GROUP BY j.id, j.nickname, j.pais, eq.nome, je.funcao, eq.tag
         """)
-        jogadores = cursor.fetchall()
+        jogadores_raw = cursor.fetchall()
+
+    jogadores = []
+    for r in jogadores_raw:
+        j_id, nickname, pais, equipa_nome, funcao, kda, kd_medio, partidas_jogadas, vitorias, torneios_disp, equipa_tag = r
+        taxa_vitoria = f"{round((vitorias / partidas_jogadas) * 100)}%" if partidas_jogadas > 0 else "--"
+        kd_str = f"{float(kd_medio):.2f}" if partidas_jogadas > 0 else "0"
+        jogadores.append({
+            'id': j_id,
+            'nickname': nickname,
+            'pais': pais or '',
+            'equipa_nome': equipa_nome,
+            'equipa_tag': equipa_tag,
+            'funcao': funcao or 'Rifler',
+            'kda': float(kda) if kda is not None else 0.0,
+            'kd_medio': kd_str,
+            'partidas_jogadas': partidas_jogadas,
+            'taxa_vitoria': taxa_vitoria,
+            'torneios_disputados': torneios_disp,
+        })
 
     regioes = Equipa.objects.exclude(pais__isnull=True).exclude(pais__exact='').values_list('pais', flat=True).distinct().order_by('pais')
 
@@ -1047,7 +1121,3 @@ def responder_notificacao_view(request, notif_id, acao):
             request.session['notif_sucesso'] = "Notificação eliminada."
 
     return redirect('notificacoes')
-    
-def teste_view(request):
-    equipas = Equipa.objects.all()
-    return render(request, 'core/teste.html', {'equipas': equipas})
