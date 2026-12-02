@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Tempo de geração: 30-Nov-2026 às 18:44
+-- Tempo de geração: 02-Dez-2026 às 13:51
 -- Versão do servidor: 10.4.32-MariaDB-log
 -- versão do PHP: 8.2.12
 
@@ -436,7 +436,7 @@ ALTER TABLE `utilizadores`
 -- AUTO_INCREMENT de tabela `convites_equipa`
 --
 ALTER TABLE `convites_equipa`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de tabela `equipas`
@@ -466,7 +466,7 @@ ALTER TABLE `jogadores`
 -- AUTO_INCREMENT de tabela `jogador_equipa`
 --
 ALTER TABLE `jogador_equipa`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
 
 --
 -- AUTO_INCREMENT de tabela `mapas`
