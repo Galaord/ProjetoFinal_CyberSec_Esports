@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.hashers import make_password, check_password
 from django.db import connection, transaction, models
 from .models import Equipa, Utilizador, Torneio, PartidaTorneio
-from datetime import date
+from datetime import date, datetime, time
 
 def get_equipa_utilizador_id(request):
     """Função auxiliar para obter o ID da equipa do utilizador autenticado para o dropdown do header."""
@@ -180,17 +180,33 @@ def login_view(request):
         password = request.POST.get('password')
         
         with connection.cursor() as cursor:
-            cursor.execute("SELECT id, nickname, password FROM utilizadores WHERE email = %s", [email])
+            cursor.execute("SELECT id, nickname, password, role FROM utilizadores WHERE email = %s", [email])
             row = cursor.fetchone()
             
             if row and check_password(password, row[2]):
                 request.session['utilizador_id'] = row[0]
                 request.session['utilizador_nickname'] = row[1]
+                request.session['utilizador_role'] = row[3] or 'user'
                 return redirect('pagina_inicial')
             else:
                 erro = "E-mail ou palavra-passe incorretos."
                 
     return render(request, 'core/login.html', {'error': erro})
+
+def _is_admin(request):
+    utilizador_id = request.session.get('utilizador_id')
+    if not utilizador_id:
+        return False
+
+    role = request.session.get('utilizador_role')
+    if role is None:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT role FROM utilizadores WHERE id = %s", [utilizador_id])
+            row = cursor.fetchone()
+            role = row[0] if row else 'user'
+            request.session['utilizador_role'] = role
+
+    return role == 'admin'
 
 def registo_view(request):
     erro = None
@@ -241,8 +257,198 @@ def torneios(request):
     context = {
         'torneios': todos_torneios,
         'equipa_utilizador_id': get_equipa_utilizador_id(request),
+        'is_admin': _is_admin(request),
     }
     return render(request, 'core/torneios.html', context)
+
+from datetime import datetime
+
+def criar_torneio_view(request):
+    if not request.session.get('utilizador_id'):
+        return redirect('login')
+
+    if not _is_admin(request):
+        return redirect('torneios')
+
+    erro = None
+    form_data = {
+        'jogo': 'CS2',
+        'formato': 'BO3',
+    }
+    partidas_data = []
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id, nome, tag FROM equipas ORDER BY nome ASC")
+        equipas = [
+            {'id': r[0], 'nome': r[1], 'tag': r[2]}
+            for r in cursor.fetchall()
+        ]
+
+    equipas_ids_validos = {eq['id'] for eq in equipas}
+
+    if request.method == 'POST':
+        nome = (request.POST.get('nome') or '').strip()
+        jogo = (request.POST.get('jogo') or '').strip()
+        data_inicio = (request.POST.get('data_inicio') or '').strip()
+        data_fim = (request.POST.get('data_fim') or '').strip() or None
+        formato = (request.POST.get('formato') or '').strip()
+        estado = 'Planeado'
+
+        # Ler até 2 partidas enviadas no formulário
+        for idx in (1, 2):
+            eq1_raw = (request.POST.get(f'partida_{idx}_equipa1') or '').strip()
+            eq2_raw = (request.POST.get(f'partida_{idx}_equipa2') or '').strip()
+            data_jogo_raw = (request.POST.get(f'partida_{idx}_data_jogo') or '').strip()
+            ativa = request.POST.get(f'partida_{idx}_ativa') == '1'
+
+            if ativa or eq1_raw or eq2_raw or data_jogo_raw:
+                partidas_data.append({
+                    'index': idx,
+                    'equipa1_id': eq1_raw,
+                    'equipa2_id': eq2_raw,
+                    'data_jogo': data_jogo_raw,
+                })
+
+        form_data = {
+            'nome': nome,
+            'jogo': jogo,
+            'data_inicio': data_inicio,
+            'data_fim': data_fim or '',
+            'formato': formato,
+        }
+
+        jogos_validos = {'CS2', 'CS:GO'}
+        formatos_validos = {'BO1', 'BO3', 'BO5'}
+
+        if len(partidas_data) > 2:
+            erro = "Só é possível adicionar até 2 partidas por torneio."
+        elif len(nome) < 3:
+            erro = "O nome do torneio deve ter pelo menos 3 caracteres."
+        elif jogo not in jogos_validos:
+            erro = "Seleciona um jogo válido."
+        elif not data_inicio:
+            erro = "A data de início é obrigatória."
+        elif formato not in formatos_validos:
+            erro = "Seleciona um formato válido (BO1, BO3 ou BO5)."
+        else:
+            try:
+                dt_inicio = datetime.strptime(data_inicio, "%Y-%m-%d").date()
+                dt_fim = datetime.strptime(data_fim, "%Y-%m-%d").date() if data_fim else None
+
+                if dt_fim and dt_fim <= dt_inicio:
+                    erro = "A data de fim tem de ser superior à data de início."
+                else:
+                    partidas_validas = []
+                    inicio_dt = datetime.combine(dt_inicio, time.min)
+                    fim_dt = datetime.combine(dt_fim, time.min) if dt_fim else None
+
+                    for p in partidas_data:
+                        if not p['equipa1_id'] or not p['equipa2_id'] or not p['data_jogo']:
+                            erro = f"Preenche as duas equipas e a data da partida {p['index']}."
+                            break
+
+                        try:
+                            eq1_id = int(p['equipa1_id'])
+                            eq2_id = int(p['equipa2_id'])
+                        except ValueError:
+                            erro = f"Equipas inválidas na partida {p['index']}."
+                            break
+
+                        if eq1_id not in equipas_ids_validos or eq2_id not in equipas_ids_validos:
+                            erro = f"Uma das equipas selecionadas na partida {p['index']} não existe."
+                            break
+
+                        if eq1_id == eq2_id:
+                            erro = f"Na partida {p['index']}, as duas equipas têm de ser diferentes."
+                            break
+
+                        try:
+                            if len(p['data_jogo']) == 10:
+                                dt_jogo = datetime.combine(
+                                    datetime.strptime(p['data_jogo'], "%Y-%m-%d").date(),
+                                    time(15, 0)
+                                )
+                            else:
+                                dt_jogo = datetime.strptime(p['data_jogo'], "%Y-%m-%dT%H:%M")
+                        except ValueError:
+                            erro = f"Data do jogo inválida na partida {p['index']}."
+                            break
+
+                        if not (dt_jogo > inicio_dt):
+                            erro = f"A data da partida {p['index']} tem de ser superior à data de início do torneio."
+                            break
+
+                        if fim_dt is not None and not (dt_jogo < fim_dt):
+                            erro = f"A data da partida {p['index']} tem de ser inferior à data de fim do torneio."
+                            break
+
+                        partidas_validas.append((eq1_id, eq2_id, dt_jogo))
+
+                    if not erro:
+                        with connection.cursor() as cursor:
+                            cursor.execute(
+                                "SELECT id FROM torneios WHERE LOWER(nome) = LOWER(%s)",
+                                [nome]
+                            )
+                            if cursor.fetchone():
+                                erro = "Já existe um torneio com esse nome."
+                            else:
+                                with transaction.atomic():
+                                    cursor.execute(
+                                        """
+                                        INSERT INTO torneios (nome, jogo, data_inicio, data_fim, formato, estado)
+                                        VALUES (%s, %s, %s, %s, %s, %s)
+                                        """,
+                                        [nome, jogo, dt_inicio, dt_fim, formato, estado]
+                                    )
+                                    torneio_id = cursor.lastrowid
+
+                                    for eq1_id, eq2_id, dt_jogo in partidas_validas:
+                                        cursor.execute(
+                                            """
+                                            INSERT INTO partidas_torneio (
+                                                torneio_id, equipa1_id, equipa2_id, vencedor_id,
+                                                data_jogo, fase, formato, estado,
+                                                mapas_equipa1, mapas_equipa2
+                                            )
+                                            VALUES (%s, %s, %s, NULL, %s, %s, %s, %s, 0, 0)
+                                            """,
+                                            [
+                                                torneio_id,
+                                                eq1_id,
+                                                eq2_id,
+                                                dt_jogo,
+                                                'meia final',
+                                                formato,
+                                                'Agendada',
+                                            ]
+                                        )
+
+                                return redirect('torneios')
+            except ValueError:
+                erro = "Formato de data inválido."
+
+    # Preparar estrutura fixa de 2 slots para o template
+    partidas_slots = []
+    mapa_enviadas = {item['index']: item for item in partidas_data}
+    for idx in (1, 2):
+        item = mapa_enviadas.get(idx)
+        partidas_slots.append({
+            'index': idx,
+            'ativa': bool(item),
+            'equipa1_id': item['equipa1_id'] if item else '',
+            'equipa2_id': item['equipa2_id'] if item else '',
+            'data_jogo': item['data_jogo'] if item else '',
+        })
+
+    return render(request, 'core/criar_torneio.html', {
+        'error': erro,
+        'form_data': form_data,
+        'equipas': equipas,
+        'partidas_slots': partidas_slots,
+        'equipa_utilizador_id': get_equipa_utilizador_id(request),
+        'is_admin': True,
+    })
 
 def detalhe_torneio_view(request, torneio_id):
     torneio = get_object_or_404(Torneio, pk=torneio_id)
