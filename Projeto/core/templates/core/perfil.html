@@ -1,133 +1,11 @@
+{% load static %}
 <html>
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#050811">
 	<title>O meu perfil | NEXUS ARENA</title>
-	<style>
-		:root{
-			--bg:#050811;
-			--bg2:#0a0f1d;
-			--panel:#0f172a;
-			--panel2:#141f36;
-			--text:#ffffff;
-			--muted:#cbd5e1;
-			--red:#ff2a4b;
-			--blue:#0066ff;
-			--cyan:#00d2ff;
-			--line:rgba(255,255,255,.12);
-			--radius:22px;
-		}
-		*{box-sizing:border-box}
-		html{
-			scroll-behavior:smooth;
-			overflow-y:scroll;
-			scrollbar-gutter:stable;
-		}
-		body{
-			margin:0;
-			min-height:100vh;
-			background:
-				radial-gradient(circle at 78% 12%,rgba(0,102,255,.22),transparent 35%),
-				radial-gradient(circle at 10% 30%,rgba(255,42,75,.20),transparent 35%),
-				linear-gradient(180deg,#04060d 0%,#080d1a 45%,#050811 100%);
-			color:var(--text);
-			font-family:Inter,system-ui,sans-serif;
-			display:flex;
-			flex-direction:column;
-		}
-		a{text-decoration:none;color:inherit}
-		button,input,select{font:inherit}
-		.container{width:min(1180px,calc(100% - 40px));margin:0 auto}
-
-		/* Header idêntico ao da página inicial */
-		.nav{height:78px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:10}
-		.logo{font-weight:900;letter-spacing:-1px;font-size:21px;display:flex;gap:10px;align-items:center;color:#ffffff}
-		.logo-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--red),var(--blue));transform:skew(-12deg);box-shadow:0 0 30px rgba(255,42,75,.4)}
-		.nav-links{display:flex;gap:30px;color:#ffffff;font-size:14px;font-weight:600}
-		.nav-links a:hover{color:var(--cyan)}
-		.nav-actions{display:flex;gap:10px;align-items:center}
-		.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px 18px;font-weight:800;font-size:14px;cursor:pointer;transition:.2s;color:#ffffff;background:transparent}
-		.btn:hover{transform:translateY(-2px)}
-		.btn-ghost{background:rgba(255,255,255,.05)}
-		.btn-primary{color:#fff;border:0;background:linear-gradient(100deg,var(--red),var(--blue));box-shadow:0 10px 35px rgba(0,102,255,.3)}
-		.mobile-menu{display:none}
-
-		/* Dropdown de utilizador autenticado */
-		.user-dropdown{position:relative;display:inline-block}
-		.dropdown-menu{
-			display:none;position:absolute;top:calc(100% + 8px);right:0;min-width:190px;
-			padding:8px;border:1px solid var(--line);border-radius:12px;
-			background:var(--panel);box-shadow:0 18px 40px rgba(0,0,0,.55);z-index:50;
-		}
-		.user-dropdown.open .dropdown-menu{display:flex;flex-direction:column;gap:4px}
-		.dropdown-item{
-			display:flex;align-items:center;padding:10px 14px;border-radius:8px;
-			font-size:13px;font-weight:700;color:#ffffff;transition:.15s;
-		}
-		.dropdown-item:hover{background:rgba(255,255,255,.07);color:var(--cyan)}
-		.dropdown-item.danger{color:#ff758a;border-top:1px solid var(--line);margin-top:4px;padding-top:12px;border-radius:0 0 8px 8px}
-		.dropdown-item.danger:hover{background:rgba(255,42,75,.12);color:#ff2a4b}
-
-		main{flex:1;padding:42px 0 80px}
-		.eyebrow{color:var(--red);font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
-		.page-heading{display:flex;align-items:end;justify-content:space-between;gap:25px;margin-bottom:28px}
-		h1{margin:10px 0 0;font-size:clamp(34px,5vw,52px);letter-spacing:-2.5px;line-height:1}
-		.gradient{background:linear-gradient(90deg,#fff 15%,var(--cyan) 60%,var(--red));-webkit-background-clip:text;background-clip:text;color:transparent}
-		.profile-hero,.panel{border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(15,23,42,.94),rgba(5,8,17,.96))}
-		.profile-hero{display:flex;align-items:center;gap:22px;padding:25px;margin-bottom:18px}
-		.avatar{display:grid;place-items:center;flex:none;width:82px;height:82px;border:1px solid rgba(0,210,255,.3);border-radius:22px;background:linear-gradient(145deg,rgba(0,210,255,.18),rgba(255,42,75,.2));color:#fff;font-size:25px;font-weight:900}
-		.identity{flex:1;min-width:0}
-		.identity h2{margin:0 0 7px;font-size:25px;letter-spacing:-.7px}
-		.identity-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-		.pill{padding:6px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:10px;font-weight:800}
-		.pill.online{border-color:rgba(52,211,153,.25);background:rgba(52,211,153,.08);color:#6ee7b7}
-		.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
-		.stat{padding:17px;border:1px solid var(--line);border-radius:13px;background:rgba(15,23,42,.7)}
-		.stat strong{display:block;color:var(--cyan);font-size:24px}
-		.stat span{color:var(--muted);font-size:11px}
-		.content-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
-		.panel{padding:21px}
-		.panel h3{margin:0 0 17px;font-size:16px}
-		.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-		.field{display:grid;gap:7px}
-		.field label{font-size:11px;font-weight:800;color:#e2e8f0}
-		.field input,.field select{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;outline:none;background:rgba(5,8,17,.8);color:#fff}
-		.field select{cursor:pointer}
-		.field input:focus,.field select:focus{border-color:var(--cyan)}
-		.form-actions{display:flex;align-items:center;gap:12px;margin-top:15px;flex-wrap:wrap}
-		.form-status{color:#6ee7b7;font-size:12px;font-weight:600}
-		.form-error{color:#ff758a;font-size:12px;font-weight:600}
-		
-		/* Secção da equipa melhorada e polida */
-		.team-box{padding:18px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02);display:flex;flex-direction:column;gap:14px}
-		.team-box[hidden]{display:none}
-		.team-info-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
-		.team-details h4{margin:0 0 4px;font-size:16px;font-weight:800;color:#fff}
-		.team-details p{margin:0;color:var(--muted);font-size:12px}
-		.team-tag-badge{padding:6px 12px;border:1px solid rgba(0,210,255,.25);border-radius:10px;background:rgba(0,210,255,.08);color:var(--cyan);font-size:12px;font-weight:900;letter-spacing:1px}
-		.team-actions{display:flex;gap:10px;margin-top:4px}
-		.team-actions .btn{width:100%}
-
-		/* Footer igual ao das outras páginas */
-		footer{padding:35px 0 50px;color:var(--muted);font-size:12px;margin-top:auto}
-		.footer-inner{display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--line);padding-top:25px}
-		.footer-links{display:flex;gap:20px}
-
-		@media(max-width:900px){
-			.nav-links{display:none}.nav-links.open{display:flex;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 36px rgba(0,0,0,.4)}
-			.nav-links.open a{padding:14px;border-radius:8px}.nav-links.open a:hover{background:rgba(255,255,255,.05)}
-			.nav-actions{display:none}.mobile-menu{display:block;background:none;border:0;color:white;font-size:24px;cursor:pointer}
-			.page-heading{align-items:flex-start;flex-direction:column}.content-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}
-		}
-		@media(max-width:560px){
-			.container{width:min(100% - 28px,1180px)}
-			.footer-inner{display:block}.footer-links{margin-top:15px;flex-wrap:wrap}
-		}
-		@media(max-width:500px){
-			.profile-hero{align-items:flex-start;flex-wrap:wrap;padding:18px}.identity{min-width:calc(100% - 105px)}.profile-hero>.btn{width:100%}.field-grid{grid-template-columns:1fr}
-		}
-	</style>
+	<link rel="stylesheet" href="{% static 'core/style.css' %}">
 </head>
 <body>
 <header class="container nav">
@@ -185,7 +63,7 @@
 		</div>
 		<div class="stat">
 			<strong>{{ stats.kd_medio|default:"0" }}</strong>
-			<span>K/D médio</span>
+			<span>KDA médio</span>
 		</div>
 		<div class="stat">
 			<strong>{{ stats.torneios_disputados|default:0 }}</strong>

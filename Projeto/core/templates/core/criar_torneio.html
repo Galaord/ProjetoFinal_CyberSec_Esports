@@ -1,0 +1,319 @@
+{% load static %}
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#050811">
+	<title>Criar Torneio | NEXUS ARENA</title>
+	<link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+	<header class="container nav">
+		<a class="logo" href="{% url 'pagina_inicial' %}" aria-label="NEXUS ARENA, página inicial"><span class="logo-mark" aria-hidden="true"></span>NEXUS ARENA</a>
+		<nav class="nav-links" id="primary-navigation" aria-label="Navegação principal">
+			<a href="{% url 'jogos' %}">Jogos</a>
+			<a href="{% url 'torneios' %}" class="active">Torneios</a>
+			<a href="{% url 'comunidade' %}">Comunidade</a>
+		</nav>
+		<div class="nav-actions">
+			{% if request.session.utilizador_nickname %}
+				<div class="user-dropdown" id="userDropdown">
+					<button class="btn btn-primary" type="button" id="userDropdownBtn" aria-expanded="false" aria-controls="userDropdownMenu">
+						{{ request.session.utilizador_nickname }} ▾
+					</button>
+					<div class="dropdown-menu" id="userDropdownMenu" role="menu">
+						<a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+						<a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+						<a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
+						<a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
+					</div>
+				</div>
+			{% else %}
+				<a class="btn btn-primary" href="{% url 'login' %}">Entrar</a>
+			{% endif %}
+		</div>
+		<button class="mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">☰</button>
+	</header>
+
+	<main class="container">
+		<div class="form-wrapper">
+			<a class="back-link" href="{% url 'torneios' %}">&larr; Voltar aos torneios</a>
+
+			<section class="page-header" aria-labelledby="page-title">
+				<div class="eyebrow">Administração</div>
+				<h1 id="page-title">Criar <span class="gradient-text">Torneio.</span></h1>
+			</section>
+
+			<div class="card">
+				{% if error %}
+					<div class="alert-error" role="alert">{{ error }}</div>
+				{% endif %}
+
+				<form method="POST" action="{% url 'criar_torneio' %}" id="criarTorneioForm">
+					{% csrf_token %}
+
+					<div class="form-grid">
+						<div class="form-group full">
+							<label for="nome">Nome do Torneio <span class="req">*</span></label>
+							<input
+								class="input"
+								type="text"
+								id="nome"
+								name="nome"
+								placeholder="Ex: Spring Masters Portugal 2026"
+								value="{{ form_data.nome|default:'' }}"
+								minlength="3"
+								required
+							>
+						</div>
+
+						<div class="form-group">
+							<label for="jogo">Jogo <span class="req">*</span></label>
+							<select class="select" id="jogo" name="jogo" required>
+								<option value="CS2" {% if form_data.jogo == 'CS2' %}selected{% endif %}>CS2</option>
+								<option value="CS:GO" {% if form_data.jogo == 'CS:GO' %}selected{% endif %}>CS:GO</option>
+							</select>
+						</div>
+
+						<div class="form-group">
+							<label for="formato">Formato <span class="req">*</span></label>
+							<select class="select" id="formato" name="formato" required>
+								<option value="BO1" {% if form_data.formato == 'BO1' %}selected{% endif %}>BO1 (Best of 1)</option>
+								<option value="BO3" {% if form_data.formato == 'BO3' %}selected{% endif %}>BO3 (Best of 3)</option>
+								<option value="BO5" {% if form_data.formato == 'BO5' %}selected{% endif %}>BO5 (Best of 5)</option>
+							</select>
+						</div>
+
+						<div class="form-group">
+							<label for="data_inicio">Data de Início <span class="req">*</span></label>
+							<input
+								class="input"
+								type="date"
+								id="data_inicio"
+								name="data_inicio"
+								value="{{ form_data.data_inicio|default:'' }}"
+								required
+							>
+						</div>
+
+						<div class="form-group">
+							<label for="data_fim">Data de Fim</label>
+							<input
+								class="input"
+								type="date"
+								id="data_fim"
+								name="data_fim"
+								value="{{ form_data.data_fim|default:'' }}"
+							>
+							<span class="hint">Opcional.</span>
+						</div>
+					</div>
+
+					<div class="matches-section">
+						<div class="matches-header">
+							<h2>Partidas do Torneio</h2>
+							<button class="btn btn-ghost btn-sm" type="button" id="addMatchBtn">+ Adicionar partida</button>
+						</div>
+
+						{% for slot in partidas_slots %}
+						<div class="match-card" id="matchSlot{{ slot.index }}" data-index="{{ slot.index }}" {% if not slot.ativa %}hidden{% endif %}>
+							<input type="hidden" name="partida_{{ slot.index }}_ativa" id="partida{{ slot.index }}Ativa" value="{% if slot.ativa %}1{% else %}0{% endif %}">
+							<div class="match-card-top">
+								<span class="match-title">Partida {{ slot.index }}</span>
+								<div class="match-badges">
+									<button class="btn btn-remove" type="button" data-remove-slot="{{ slot.index }}">Remover</button>
+								</div>
+							</div>
+
+							<div class="form-grid">
+								<div class="form-group">
+									<label for="partida_{{ slot.index }}_equipa1">Equipa 1 <span class="req">*</span></label>
+									<select class="select match-field" id="partida_{{ slot.index }}_equipa1" name="partida_{{ slot.index }}_equipa1" {% if slot.ativa %}required{% endif %}>
+										<option value="">Seleciona a equipa 1...</option>
+										{% for eq in equipas %}
+											<option value="{{ eq.id }}" {% if slot.equipa1_id|stringformat:"s" == eq.id|stringformat:"s" %}selected{% endif %}>
+												{{ eq.nome }} [{{ eq.tag }}]
+											</option>
+										{% endfor %}
+									</select>
+								</div>
+
+								<div class="form-group">
+									<label for="partida_{{ slot.index }}_equipa2">Equipa 2 <span class="req">*</span></label>
+									<select class="select match-field" id="partida_{{ slot.index }}_equipa2" name="partida_{{ slot.index }}_equipa2" {% if slot.ativa %}required{% endif %}>
+										<option value="">Seleciona a equipa 2...</option>
+										{% for eq in equipas %}
+											<option value="{{ eq.id }}" {% if slot.equipa2_id|stringformat:"s" == eq.id|stringformat:"s" %}selected{% endif %}>
+												{{ eq.nome }} [{{ eq.tag }}]
+											</option>
+										{% endfor %}
+									</select>
+								</div>
+
+								<div class="form-group full">
+									<label for="partida_{{ slot.index }}_data_jogo">Data e Hora do Jogo <span class="req">*</span></label>
+									<input
+										class="input match-field"
+										type="datetime-local"
+										id="partida_{{ slot.index }}_data_jogo"
+										name="partida_{{ slot.index }}_data_jogo"
+										value="{{ slot.data_jogo }}"
+										{% if slot.ativa %}required{% endif %}
+									>
+								</div>
+							</div>
+						</div>
+						{% endfor %}
+					</div>
+
+					<div class="form-actions">
+						<a class="btn btn-ghost" href="{% url 'torneios' %}">Cancelar</a>
+						<button class="btn btn-primary" type="submit">Criar Torneio</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</main>
+
+	<footer class="container">
+		<div class="footer-inner">
+			<span>&copy; 2026 NEXUS ARENA</span>
+			<div class="footer-links">
+				<a href="#">Termos de servi&ccedil;o</a>
+				<a href="#">Privacidade</a>
+			</div>
+		</div>
+	</footer>
+
+	<script>
+		const mobileMenu = document.querySelector(".mobile-menu");
+		const primaryNavigation = document.getElementById("primary-navigation");
+
+		if (mobileMenu && primaryNavigation) {
+			mobileMenu.addEventListener("click", () => {
+				const isOpen = mobileMenu.getAttribute("aria-expanded") === "true";
+				mobileMenu.setAttribute("aria-expanded", String(!isOpen));
+				mobileMenu.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+				primaryNavigation.classList.toggle("open", !isOpen);
+			});
+
+			primaryNavigation.addEventListener("click", (event) => {
+				if (event.target.closest("a")) {
+					mobileMenu.setAttribute("aria-expanded", "false");
+					mobileMenu.setAttribute("aria-label", "Abrir menu");
+					primaryNavigation.classList.remove("open");
+				}
+			});
+		}
+
+		const userDropdown = document.getElementById("userDropdown");
+		const userDropdownBtn = document.getElementById("userDropdownBtn");
+
+		if (userDropdown && userDropdownBtn) {
+			userDropdownBtn.addEventListener("click", (event) => {
+				event.stopPropagation();
+				const isOpen = userDropdown.classList.toggle("open");
+				userDropdownBtn.setAttribute("aria-expanded", String(isOpen));
+			});
+
+			document.addEventListener("click", (event) => {
+				if (!userDropdown.contains(event.target)) {
+					userDropdown.classList.remove("open");
+					userDropdownBtn.setAttribute("aria-expanded", "false");
+				}
+			});
+		}
+
+		const dataInicioInput = document.getElementById("data_inicio");
+		const dataFimInput = document.getElementById("data_fim");
+		const addMatchBtn = document.getElementById("addMatchBtn");
+
+		function syncDateBounds() {
+			if (dataInicioInput && dataFimInput) {
+				if (!dataInicioInput.value) {
+					dataFimInput.removeAttribute("min");
+				} else {
+					const start = new Date(dataInicioInput.value + "T00:00:00");
+					start.setDate(start.getDate() + 1);
+					dataFimInput.min = start.toISOString().split("T")[0];
+				}
+			}
+
+			for (const idx of [1, 2]) {
+				const dtInput = document.getElementById(`partida_${idx}_data_jogo`);
+				if (!dtInput) continue;
+
+				if (dataInicioInput && dataInicioInput.value) {
+					dtInput.min = `${dataInicioInput.value}T00:00`;
+				} else {
+					dtInput.removeAttribute("min");
+				}
+
+				if (dataFimInput && dataFimInput.value) {
+					const end = new Date(dataFimInput.value + "T00:00:00");
+					end.setMinutes(end.getMinutes() - 1);
+					const pad = (n) => String(n).padStart(2, "0");
+					const maxStr = `${end.getFullYear()}-${pad(end.getMonth() + 1)}-${pad(end.getDate())}T${pad(end.getHours())}:${pad(end.getMinutes())}`;
+					dtInput.max = maxStr;
+				} else {
+					dtInput.removeAttribute("max");
+				}
+			}
+		}
+
+		function setSlotActive(idx, active) {
+			const card = document.getElementById(`matchSlot${idx}`);
+			const flag = document.getElementById(`partida${idx}Ativa`);
+			if (!card || !flag) return;
+
+			card.hidden = !active;
+			flag.value = active ? "1" : "0";
+
+			card.querySelectorAll(".match-field").forEach((field) => {
+				field.required = active;
+				if (!active) {
+					field.value = "";
+				}
+			});
+
+			updateAddButtonState();
+		}
+
+		function updateAddButtonState() {
+			if (!addMatchBtn) return;
+			const activeCount = [1, 2].filter((idx) => {
+				const flag = document.getElementById(`partida${idx}Ativa`);
+				return flag && flag.value === "1";
+			}).length;
+			addMatchBtn.disabled = activeCount >= 2;
+			addMatchBtn.style.opacity = activeCount >= 2 ? "0.5" : "1";
+		}
+
+		if (addMatchBtn) {
+			addMatchBtn.addEventListener("click", () => {
+				for (const idx of [1, 2]) {
+					const flag = document.getElementById(`partida${idx}Ativa`);
+					if (flag && flag.value !== "1") {
+						setSlotActive(idx, true);
+						syncDateBounds();
+						break;
+					}
+				}
+			});
+		}
+
+		document.querySelectorAll("[data-remove-slot]").forEach((btn) => {
+			btn.addEventListener("click", () => {
+				const idx = Number(btn.getAttribute("data-remove-slot"));
+				setSlotActive(idx, false);
+			});
+		});
+
+		if (dataInicioInput) dataInicioInput.addEventListener("change", syncDateBounds);
+		if (dataFimInput) dataFimInput.addEventListener("change", syncDateBounds);
+
+		updateAddButtonState();
+		syncDateBounds();
+	</script>
+</body>
+</html>
