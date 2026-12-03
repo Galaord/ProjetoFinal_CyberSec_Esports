@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Tempo de geração: 02-Dez-2026 às 18:31
+-- Tempo de geração: 03-Dez-2026 às 18:57
 -- Versão do servidor: 10.11.16-MariaDB
 -- versão do PHP: 8.5.12
 
@@ -704,7 +704,9 @@ INSERT INTO `jogadores` (`id`, `nickname`, `pais`) VALUES
 (59, 'Banshee', 'Reino Unido'),
 (60, 'Kerry', 'Irlanda'),
 (61, 'Teste', 'Áustria'),
-(62, 'teste1', NULL);
+(62, 'teste1', NULL),
+(64, 'Joana', NULL),
+(65, 'Admin', NULL);
 
 -- --------------------------------------------------------
 
@@ -981,6 +983,7 @@ CREATE TABLE `utilizadores` (
   `id` int(11) NOT NULL,
   `nickname` varchar(50) NOT NULL,
   `email` varchar(100) NOT NULL,
+  `role` enum('user','admin') NOT NULL DEFAULT 'user',
   `password` varchar(255) NOT NULL,
   `data_registo` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -989,10 +992,12 @@ CREATE TABLE `utilizadores` (
 -- Extraindo dados da tabela `utilizadores`
 --
 
-INSERT INTO `utilizadores` (`id`, `nickname`, `email`, `password`, `data_registo`) VALUES
-(1, 'diogo2', 'diogo@email.com', 'pbkdf2_sha256$1500000$ayFxrZcXc7LgUMVHrQ5wxw$r1QGuxwekHPcZyIVQnxsLvMmZvolJ7UzcvSOEfWOzlw=', '2026-11-13 16:14:24'),
-(2, 'Teste', 'teste@email.com', 'pbkdf2_sha256$1500000$0fWtoXDaUhD8yqXONOQNRb$rDuqksWvuo8NoYBoRLTZFBkTQZNNYmVSwcAT0/7ZU/c=', '2026-11-30 12:01:20'),
-(3, 'teste1', 'teste1@email.com', 'pbkdf2_sha256$1500000$WWKICTWX9VpAHG9QiNGjVD$n9LqOJ3mfkxrfhI0g2perMbuqwJxs49iuo93XAm48d0=', '2026-11-30 13:03:02');
+INSERT INTO `utilizadores` (`id`, `nickname`, `email`, `role`, `password`, `data_registo`) VALUES
+(1, 'diogo2', 'diogo@email.com', 'user', 'pbkdf2_sha256$1500000$ayFxrZcXc7LgUMVHrQ5wxw$r1QGuxwekHPcZyIVQnxsLvMmZvolJ7UzcvSOEfWOzlw=', '2026-11-13 16:14:24'),
+(2, 'Teste', 'teste@email.com', 'user', 'pbkdf2_sha256$1500000$0fWtoXDaUhD8yqXONOQNRb$rDuqksWvuo8NoYBoRLTZFBkTQZNNYmVSwcAT0/7ZU/c=', '2026-11-30 12:01:20'),
+(3, 'teste1', 'teste1@email.com', 'user', 'pbkdf2_sha256$1500000$WWKICTWX9VpAHG9QiNGjVD$n9LqOJ3mfkxrfhI0g2perMbuqwJxs49iuo93XAm48d0=', '2026-11-30 13:03:02'),
+(4, 'Admin', 'Admin@admin.com', 'admin', 'pbkdf2_sha256$1500000$bXiDbk4Op3RfaUArbBIC1q$NEGrvPTTKSsi2os4vr8sGoSOKelJXEIwgm/qv34tpUM=', '2026-12-03 14:33:19'),
+(5, 'Joana', 'joana@email.com', 'user', 'pbkdf2_sha256$1500000$NG0oOTWnaXvaPa6qZJdR9a$DBabABRqs3KZagy5T3oxAM4Axo+T+toGuUhhHVXIrl4=', '2026-12-03 14:38:02');
 
 --
 -- Índices para tabelas despejadas
@@ -1097,7 +1102,7 @@ ALTER TABLE `utilizadores`
 -- AUTO_INCREMENT de tabela `convites_equipa`
 --
 ALTER TABLE `convites_equipa`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT de tabela `equipas`
@@ -1121,7 +1126,7 @@ ALTER TABLE `inscricoes_torneio`
 -- AUTO_INCREMENT de tabela `jogadores`
 --
 ALTER TABLE `jogadores`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=63;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=66;
 
 --
 -- AUTO_INCREMENT de tabela `jogador_equipa`
@@ -1139,7 +1144,7 @@ ALTER TABLE `mapas`
 -- AUTO_INCREMENT de tabela `partidas_torneio`
 --
 ALTER TABLE `partidas_torneio`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=29;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=35;
 
 --
 -- AUTO_INCREMENT de tabela `partida_mapa`
@@ -1151,13 +1156,13 @@ ALTER TABLE `partida_mapa`
 -- AUTO_INCREMENT de tabela `torneios`
 --
 ALTER TABLE `torneios`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
 
 --
 -- AUTO_INCREMENT de tabela `utilizadores`
 --
 ALTER TABLE `utilizadores`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- Restrições para despejos de tabelas
