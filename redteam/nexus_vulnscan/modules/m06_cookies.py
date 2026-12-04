@@ -1,6 +1,14 @@
+"""M06 — auditoria de flags de segurança em cookies."""
+
 from lib import common
 
 META = {"id": "M06"}
+
+
+def _login(ctx, user, pw):
+    r = common.post_form(ctx, "/login/", {"nickname": user, "password": pw}, follow=False)
+    return any(c.startswith("sessionid") for c in r.get("set_cookie", [])), r
+
 
 def run(ctx):
     out, f = [], []
@@ -9,37 +17,50 @@ def run(ctx):
         for c in r["set_cookie"]:
             out.append(f"{caminho}  {c}")
 
-    r = common.http(ctx.url("/login/"))
-    csrf = next((c for c in r["set_cookie"] if c.startswith("csrftoken")), "")
+    csrf = next((c for c in common.http(ctx.url("/login/"))["set_cookie"]
+                 if c.startswith("csrftoken")), "")
     if csrf:
         if "secure" not in csrf.lower():
             f.append(common.achado(
-                "medio", "Cookie csrftoken sem Secure",
-                "Set-Cookie: " + csrf.split(";")[0] + " … SameSite=Lax (sem Secure)",
-                "Em HTTP simples o token viaja em claro e pode ser lido numa rede "
-                "partilhada. HttpOnly no csrftoken é omitido de propósito (JS usa-o).",
-                ["tcpdump -i eth0 -A 'tcp port 8000' | grep -i csrftoken"],
-                "SESSION_COOKIE_SECURE = True e CSRF_COOKIE_SECURE = True (exige HTTPS)."))
+                "medio", "Cookie csrftoken sem flag Secure",
+                f"Set-Cookie: {csrf.split(';')[0]} (sem Secure)",
+                "Em HTTP o token viaja em claro e é legível numa rede partilhada. "
+                "HttpOnly no csrftoken é omitido de propósito (o JS usa-o).",
+                explorar=[f"tcpdump -i eth0 -A 'tcp port {ctx.port}' | grep -i csrftoken"],
+                corrigir="CSRF_COOKIE_SECURE = True (exige HTTPS)."))
         if "samesite" not in csrf.lower():
-            f.append(common.achado("baixo", "Cookie sem SameSite",
-                                   csrf.split(";")[0], "CSRF cross-site facilitado",
-                                   corrigir="CSRF_COOKIE_SAMESITE = 'Lax'"))
+            f.append(common.achado(
+                "baixo", "Cookie csrftoken sem SameSite", csrf.split(";")[0],
+                "CSRF cross-site facilitado.",
+                explorar=[f"curl -sI {ctx.base_url}/login/ | grep -i set-cookie"],
+                corrigir="CSRF_COOKIE_SAMESITE = 'Lax'"))
 
-    ok, _ = common.login(ctx, "admin", "password")
+    creds = ctx.state.get("creds") or ("admin", "password")
+    ok, r_login = _login(ctx, *creds)
+    out.append(f"login {creds[0]}:{creds[1]} -> {'sessão criada' if ok else 'sem sessão'}")
     if ok:
-        s = next((c for c in common.http(ctx.url("/")).get("set_cookie", [])
-                  if c.startswith("sessionid")), "")
-        r2 = common.http(ctx.url("/teste/"))
-        out.append(f"[sessão autenticada] sessionid: {s.split(';')[0] if s else '(não reenviado)'}")
+        s = next((c for c in r_login.get("set_cookie", []) if c.startswith("sessionid")), "")
+        out.append(f"[sessão] sessionid: {s.split(';')[0] if s else '?'}")
         if s and "httponly" not in s.lower():
-            f.append(common.achado("alto", "sessionid sem HttpOnly",
-                                   s.split(";")[0], "Roubo de sessão via XSS",
-                                   corrigir="SESSION_COOKIE_HTTPONLY = True (já é o default; verificar)"))
+            f.append(common.achado(
+                "alto", "Cookie sessionid sem HttpOnly", s.split(";")[0],
+                "Permite roubo de sessão via XSS (document.cookie).",
+                explorar=[f"curl -sI {ctx.base_url}/login/ | grep -i sessionid"],
+                corrigir="SESSION_COOKIE_HTTPONLY = True."))
         if s and "secure" not in s.lower():
-            f.append(common.achado("alto", "sessionid sem Secure",
-                                   "sessionid transmitido em HTTP",
-                                   "Sniffing da rede entrega a conta sem brute force.",
-                                   ["tcpdump -i eth0 -A 'tcp port 8000' | grep -i sessionid"],
-                                   "SESSION_COOKIE_SECURE = True + HTTPS."))
-        out.append(f"confirmação autenticada /teste/: {'Online' if 'Online' in r2['body'] else '?'}")
+            f.append(common.achado(
+                "alto", "Cookie sessionid sem flag Secure", "sessionid em HTTP",
+                "Sniffing da rede entrega a conta autenticada sem brute force.",
+                explorar=[f"tcpdump -i eth0 -A 'tcp port {ctx.port}' | grep -i sessionid"],
+                corrigir="SESSION_COOKIE_SECURE = True + HTTPS."))
+    else:
+        f.append(common.achado(
+            "info", "Sem sessão para avaliar flags do sessionid",
+            f"login {creds[0]} falhou; ver M17",
+            "Cobertura parcial nesta ronda.", explorar=["correr M17 primeiro"], corrigir=""))
+
+    if not f:
+        f.append(common.achado("info", "Sem falhas nas flags de cookies",
+                               "Cookies analisados sem flags em falta",
+                               "Boa configuração base.", explorar=[], corrigir=""))
     return common.resultado("\n".join(out), f)

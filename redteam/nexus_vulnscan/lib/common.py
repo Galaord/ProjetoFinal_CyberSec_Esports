@@ -1,7 +1,15 @@
-import csv, os, re, socket, ssl, subprocess, time, uuid
+"""Utilitários partilhados: HTTP, shell, contexto de sessão e contrato de achados."""
+
 import http.cookiejar
+import os
+import re
+import socket
+import ssl
+import subprocess
+import time
+import uuid
 from datetime import datetime
-from urllib import request, parse, error
+from urllib import error, parse, request
 
 from . import config
 
@@ -10,23 +18,31 @@ _SSL.check_hostname = False
 _SSL.verify_mode = ssl.CERT_NONE
 
 CJ = http.cookiejar.CookieJar()
-_OPENER = request.build_opener(request.HTTPCookieProcessor(CJ),
-                               request.HTTPSHandler(context=_SSL))
+_OPENER = request.build_opener(
+    request.HTTPCookieProcessor(CJ),
+    request.HTTPSHandler(context=_SSL),
+)
+
 
 class _NoRedirect(request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k):
         return None
 
-_OPENER_NOREDIR = request.build_opener(request.HTTPCookieProcessor(CJ),
-                                       request.HTTPSHandler(context=_SSL),
-                                       _NoRedirect())
+
+_OPENER_NOREDIR = request.build_opener(
+    request.HTTPCookieProcessor(CJ),
+    request.HTTPSHandler(context=_SSL),
+    _NoRedirect(),
+)
 
 
 def now():
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
+
 def novo_id():
     return uuid.uuid4().hex[:8]
+
 
 def cronometro():
     return time.perf_counter()
@@ -35,8 +51,10 @@ def cronometro():
 def sh(cmd, timeout=300, cwd=None):
     t0 = time.perf_counter()
     try:
-        p = subprocess.run(cmd, shell=isinstance(cmd, str), cwd=cwd,
-                           capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(
+            cmd, shell=isinstance(cmd, str), cwd=cwd,
+            capture_output=True, text=True, timeout=timeout,
+        )
         out = p.stdout or ""
         if p.stderr:
             out += "\n[stderr]\n" + p.stderr
@@ -79,19 +97,31 @@ def http(url, method="GET", data=None, extra_headers=None,
     try:
         with opener.open(req, timeout=timeout or config.HTTP_TIMEOUT) as r:
             raw = r.read(600_000)
-            return {"status": r.status, "headers": dict(r.headers),
-                    "set_cookie": r.headers.get_all("Set-Cookie") or [],
-                    "body": raw.decode("utf-8", "replace"), "url": r.geturl(),
-                    "elapsed": round(time.perf_counter() - t0, 3), "error": None}
+            return {
+                "status": r.status,
+                "headers": dict(r.headers),
+                "set_cookie": r.headers.get_all("Set-Cookie") or [],
+                "body": raw.decode("utf-8", "replace"),
+                "url": r.geturl(),
+                "elapsed": round(time.perf_counter() - t0, 3),
+                "error": None,
+            }
     except error.HTTPError as e:
         raw = e.read(600_000) or b""
-        return {"status": e.code, "headers": dict(e.headers or {}),
-                "set_cookie": (e.headers.get_all("Set-Cookie") if e.headers else []) or [],
-                "body": raw.decode("utf-8", "replace"), "url": url,
-                "elapsed": round(time.perf_counter() - t0, 3), "error": f"HTTP {e.code}"}
+        return {
+            "status": e.code,
+            "headers": dict(e.headers or {}),
+            "set_cookie": (e.headers.get_all("Set-Cookie") if e.headers else []) or [],
+            "body": raw.decode("utf-8", "replace"),
+            "url": url,
+            "elapsed": round(time.perf_counter() - t0, 3),
+            "error": f"HTTP {e.code}",
+        }
     except Exception as e:
-        return {"status": 0, "headers": {}, "set_cookie": [], "body": "",
-                "url": url, "elapsed": round(time.perf_counter() - t0, 3), "error": str(e)}
+        return {
+            "status": 0, "headers": {}, "set_cookie": [], "body": "",
+            "url": url, "elapsed": round(time.perf_counter() - t0, 3), "error": str(e),
+        }
 
 
 def csrf(url_path, ctx):
@@ -136,16 +166,27 @@ def snippet(text, needle, largura=120):
 
 
 def achado(sev, titulo, evidencia, impacto, explorar=None, corrigir=""):
-    return {"sev": sev, "titulo": titulo, "evidencia": evidencia,
-            "impacto": impacto,
-            "explorar": explorar if isinstance(explorar, list) else ([explorar] if explorar else []),
-            "corrigir": corrigir}
+    if isinstance(explorar, (list, tuple)):
+        exp = [str(e) for e in explorar if str(e).strip()]
+    elif explorar:
+        exp = [str(explorar)]
+    else:
+        exp = []
+    return {
+        "sev": sev,
+        "titulo": titulo,
+        "evidencia": evidencia,
+        "impacto": impacto,
+        "explorar": exp,
+        "corrigir": corrigir,
+    }
 
 
 class Ctx:
     def __init__(self, sess_dir):
+        self.host = config.TARGET_IP
+        self.port = config.TARGET_PORT
         self.base_url = config.BASE_URL
-        self.target = config.TARGET_IP
         self.host_header = config.HOST_HEADER
         self.timeout = config.HTTP_TIMEOUT
         self.sess_dir = sess_dir
@@ -156,11 +197,19 @@ class Ctx:
         os.makedirs(self.logdir, exist_ok=True)
         os.makedirs(self.evidir, exist_ok=True)
 
+    @property
+    def target(self):
+        return self.host
+
+    @target.setter
+    def target(self, valor):
+        self.host = valor
+
     def url(self, path=""):
         return self.base_url.rstrip("/") + "/" + path.lstrip("/")
 
     def xampp(self, path="", porta=None):
-        return f"http://{self.target}:{porta or config.XAMPP_PORTS[0]}/{path.lstrip('/')}"
+        return f"http://{self.host}:{porta or config.XAMPP_PORTS[0]}/{path.lstrip('/')}"
 
     def cmd(self, c):
         self.cmds.append(c if isinstance(c, str) else " ".join(map(str, c)))
@@ -182,5 +231,9 @@ def resultado(output="", achados=None, sev=None):
     achados = achados or []
     if sev is None:
         ordem = {"crit": 4, "alto": 3, "medio": 2, "baixo": 1, "info": 0}
-        sev = max((a["sev"] for a in achados), key=lambda s: ordem.get(s, 0), default="info")
+        sev = max(
+            (a.get("sev", "info") if isinstance(a, dict) else "info" for a in achados),
+            key=lambda s: ordem.get(s, 0),
+            default="info",
+        )
     return {"output": output, "achados": achados, "sev": sev}

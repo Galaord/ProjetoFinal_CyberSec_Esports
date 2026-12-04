@@ -47,3 +47,9 @@ __debug__
 torneios/1
 jogos/1
 favicon.ico
+teste
+torneios
+jogos
+perfil
+admin
+api

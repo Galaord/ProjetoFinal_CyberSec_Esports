@@ -1,6 +1,9 @@
+"""M07 — métodos HTTP."""
+
 from lib import common
 
 META = {"id": "M07"}
+
 
 def run(ctx):
     out, f = [], []
@@ -10,13 +13,17 @@ def run(ctx):
         out.append(f"{m:8} -> {r['status']}{nota}")
         if m == "TRACE" and r["status"] == 200:
             f.append(common.achado(
-                "baixo", "TRACE activo",
-                "TRACE / -> 200", "Cross-Site Tracing: permite ler cabeçalhos e cookies "
-                "via XSS em clientes antigos.",
-                ["curl -sX TRACE http://%s/" % ctx.target + ":8000/"],
-                "Desactivar TraceEnable no servidor frontal."))
+                "baixo", "TRACE activo", "TRACE / -> 200",
+                "Cross-Site Tracing: permite ler cabeçalhos e cookies via XSS.",
+                explorar=[f"curl -sX TRACE {ctx.base_url}/"],
+                corrigir="TraceEnable Off no servidor frontal."))
+        if m == "OPTIONS" and r["status"] == 200:
+            allow = r["headers"].get("Allow", "")
+            if allow:
+                out.append(f"  Allow: {allow}")
     if not f:
         f.append(common.achado("info", "Métodos sem risco",
                                "PUT/DELETE/PATCH rejeitados com 403",
-                               "Superfície de escrita limitada", corrigir=""))
+                               "Superfície de escrita limitada",
+                               explorar=[], corrigir=""))
     return common.resultado("\n".join(out), f)

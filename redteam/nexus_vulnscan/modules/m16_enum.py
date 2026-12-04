@@ -1,36 +1,52 @@
+"""M16 — enumeração de contas."""
+
 import random
+
 from lib import common
 
 META = {"id": "M16"}
 
+
+def _login(ctx, user, pw):
+    r = common.post_form(ctx, "/login/", {"nickname": user, "password": pw}, follow=False)
+    return any(c.startswith("sessionid") for c in r.get("set_cookie", []))
+
+
+def _probe(ctx, nick):
+    pw = "Nx%06d" % random.randint(100000, 999999)
+    common.post_form(ctx, "/registo/",
+                     {"nickname": nick, "email": f"{nick}{random.randint(1,9999)}@audit.pt",
+                      "password": pw}, follow=False)
+    return not _login(ctx, nick, pw)
+
+
 def run(ctx):
     out, f = [], []
-    nick = "probe%d" % random.randint(100000, 999999)
-    mail = nick + "@audit.pt"
+    admin = _probe(ctx, "admin")
+    livre = "probe%d" % random.randint(100000, 999999)
+    novo = _probe(ctx, livre)
+    out += [f"'admin' existe -> {admin}", f"'{livre}' (novo) existe -> {novo}"]
 
-    r1 = common.post_form(ctx, "/registo/",
-                          {"nickname": nick, "email": mail, "password": "x"}, follow=False)
-    out.append(f"criação {nick} -> {r1['status']} (302 = criada)")
-
-    r2 = common.post_form(ctx, "/registo/",
-                          {"nickname": nick, "email": "outro%d@audit.pt" % random.randint(1, 9999),
-                           "password": "x"}, follow=False)
-    out.append(f"nickname duplicado -> {r2['status']} (200 = rejeitado)")
-
-    r3 = common.post_form(ctx, "/registo/",
-                          {"nickname": "novo%d" % random.randint(100000, 999999),
-                           "email": mail, "password": "x"}, follow=False)
-    out.append(f"email duplicado -> {r3['status']} (200 = rejeitado)")
-
-    if r2["status"] == 200 and r3["status"] == 200:
+    if admin and not novo:
         f.append(common.achado(
-            "medio", "Enumeração de contas por nickname e email",
-            "nickname existente e email existente devolvem 200 com mensagem própria; "
-            "valores novos devolvem 302",
-            "Confirma-se se uma conta existe antes de atacar a password. "
-            "Nicknames válidos podem ser colhidos em /comunidade/.",
-            [f"curl -s -o /dev/null -w '%{{http_code}}' -X POST http://{ctx.target}:8000/registo/ "
-             f"-d 'nickname=admin&email=x@x.pt&password=x'"],
-            "Aceitar o risco (é o comportamento normal) ou devolver mensagem genérica."))
-        out.append(f"conta de teste criada: {nick} / x")
+            "medio", "Enumeração de contas por nickname",
+            f"admin=True, {livre}=False — oráculo registo+login por sessionid",
+            "Confirma contas existentes antes de atacar a password; nicknames "
+            "válidos colhem-se em /comunidade/.",
+            explorar=[f"curl -s -X POST {ctx.base_url}/registo/ "
+                      f"-d 'nickname=admin&email=x@x.pt&password=Nx1'",
+                      f"curl -c j -X POST {ctx.base_url}/login/ -d 'nickname=admin&password=Nx1'",
+                      "# sessionid presente = conta nova; ausente = já existia"],
+            corrigir=""))
+    elif admin and novo:
+        f.append(common.achado(
+            "baixo", "Enumeração inconclusiva — login não confirma",
+            f"admin={admin}, {livre}={novo}: ambos deram 'existe'",
+            "O oráculo registo+login não está a autenticar; sem credenciais "
+            "válidas o M16 não distingue os casos.",
+            explorar=["correr M19 e reutilizar uma credencial em M17"], corrigir=""))
+    else:
+        f.append(common.achado(
+            "info", "Sem enumeração por nickname", f"admin={admin}, {livre}={novo}",
+            "", explorar=[], corrigir=""))
     return common.resultado("\n".join(out), f)
