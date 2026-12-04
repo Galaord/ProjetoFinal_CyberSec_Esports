@@ -1,0 +1,13 @@
+[package]
+name = "rustrolis"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+csv = "1"
+chrono = "0.4"
+rand = "0.8"
+native-tls = "0.2"
+socks = "0.3"
+ctrlc = "3"
