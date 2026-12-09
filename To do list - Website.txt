@@ -1,7 +1,6 @@
 To do list - Website
 
 Diogo:
-Adicionar opção de criar torneios
 Remover login de admin (para a versão segura, na vulnerável pode ficar)
 
 Joana: 
@@ -9,3 +8,14 @@ Joana:
 Lucas:
 
 Vasco: 
+
+
+
+
+-- Dar password ao root
+ALTER USER 'root'@'localhost' IDENTIFIED BY 'BDPassword';
+
+-- Utilizador dedicado, só com acesso de dados à BD da app
+CREATE USER 'nexus_app'@'127.0.0.1' IDENTIFIED BY 'BDPassword';
+GRANT SELECT, INSERT, UPDATE, DELETE ON bd_torneios_seg.* TO 'nexus_app'@'127.0.0.1';
+FLUSH PRIVILEGES;
