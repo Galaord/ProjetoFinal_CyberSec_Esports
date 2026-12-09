@@ -45,7 +45,7 @@ Campo	               Limite
 Nome da equipa	       100 caracteres
 Nome do torneio	       100 caracteres
 País	               60 caracteres
-Nickname	       Mesmas regras do registo
+Nickname	           Mesmas regras do registo
 =================================================
 
 O campo de nickname do formulário de perfil também foi ajustado a estas regras.
