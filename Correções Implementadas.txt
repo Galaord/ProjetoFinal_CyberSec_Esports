@@ -28,6 +28,7 @@ Uma palavra-passe é rejeitada se:
 - For composta apenas por algarismos (NumericPasswordValidator).
 - Comportamento esperado: o PoC original (palavra-passe a) devolve agora HTTP 200 com a mensagem de erro, em vez do HTTP 302 de sucesso. Palavras-passe como senha123 ou 12345678 também são rejeitadas. A política aplica-se apenas a novos registos: as contas existentes mantêm a palavra-passe atual.
 
+
 4.3 Validação contornada por inserção SQL direta
 
 Alterações no registo_view:
