@@ -19,3 +19,17 @@ ALTER USER 'root'@'localhost' IDENTIFIED BY 'BDPassword';
 CREATE USER 'nexus_app'@'127.0.0.1' IDENTIFIED BY 'BDPassword';
 GRANT SELECT, INSERT, UPDATE, DELETE ON bd_torneios_seg.* TO 'nexus_app'@'127.0.0.1';
 FLUSH PRIVILEGES;
+
+-----------------------------------------------------------------------------------------------
+Adicionar um ficheiro .env na pasta "ProjetoSeg" com este conteúdo:
+
+DJANGO_SECRET_KEY=rgdaq&p(_d^g&j#95eegjxdvynll_y+i=y%!z@sfn0opp&3+he
+
+DB_NAME=bd_torneios_seg
+DB_USER=nexus_app
+DB_PASSWORD=BDPassword
+DB_HOST=127.0.0.1
+DB_PORT=3306
+
+DJANGO_DEBUG=False
+DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
