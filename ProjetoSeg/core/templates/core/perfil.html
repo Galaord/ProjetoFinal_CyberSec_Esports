@@ -1,0 +1,190 @@
+{% load static %}
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#050811">
+	<title>O meu perfil | NEXUS ARENA</title>
+	<link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+<header class="container nav">
+	<a class="logo" href="{% url 'pagina_inicial' %}"><span class="logo-mark"></span>NEXUS ARENA</a>
+	<nav class="nav-links" id="primary-navigation" aria-label="Navegação principal">
+		<a href="{% url 'jogos' %}">Jogos</a><a href="{% url 'torneios' %}">Torneios</a><a href="{% url 'comunidade' %}">Comunidade</a>
+	</nav>
+	<div class="nav-actions">
+		{% if request.session.utilizador_nickname %}
+			<div class="user-dropdown" id="userDropdown">
+				<button class="btn btn-primary" type="button" id="userDropdownBtn" aria-expanded="false" aria-controls="userDropdownMenu">
+					{{ request.session.utilizador_nickname }} ▾
+				</button>
+				<div class="dropdown-menu" id="userDropdownMenu" role="menu">
+					<a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+					<a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+					<a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
+					<a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
+				</div>
+			</div>
+		{% else %}
+			<a class="btn btn-primary" href="{% url 'login' %}">Entrar</a>
+		{% endif %}
+	</div>
+	<button class="mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">☰</button>
+</header>
+
+<main class="container">
+	<div class="page-heading">
+		<div>
+			<div class="eyebrow">Área de jogador</div>
+			<h1>O meu <span class="gradient">perfil.</span></h1>
+		</div>
+	</div>
+
+	<section class="profile-hero" aria-label="Resumo do perfil">
+		<div class="avatar" id="profile-avatar">{{ jogador.nickname|default:request.session.utilizador_nickname|default:"NA"|slice:":2"|upper }}</div>
+		<div class="identity">
+			<h2 id="profile-nickname">{{ jogador.nickname|default:request.session.utilizador_nickname|default:"Novo jogador" }}</h2>
+			<div class="identity-meta">
+				<span class="pill online">● Perfil ativo</span>
+				<span class="pill" id="profile-country-display">{{ jogador.pais|default:"País não definido" }}</span>
+			</div>
+		</div>
+	</section>
+
+	<section class="stats" aria-label="Estatísticas do jogador">
+		<div class="stat">
+			<strong>{{ stats.partidas_jogadas|default:0 }}</strong>
+			<span>Partidas jogadas</span>
+		</div>
+		<div class="stat">
+			<strong>{{ stats.taxa_vitoria|default:"--" }}</strong>
+			<span>Taxa de vitória</span>
+		</div>
+		<div class="stat">
+			<strong>{{ stats.kd_medio|default:"0" }}</strong>
+			<span>KDA médio</span>
+		</div>
+		<div class="stat">
+			<strong>{{ stats.torneios_disputados|default:0 }}</strong>
+			<span>Torneios disputados</span>
+		</div>
+	</section>
+
+	<div class="content-grid">
+		<section class="panel">
+			<h3>Informação do jogador</h3>
+			<form id="profile-form" method="POST" action="{% url 'perfil' %}">
+				{% csrf_token %}
+				<div class="field-grid">
+					<div class="field">
+						<label for="profile-nickname-input">Nickname</label>
+						<input id="profile-nickname-input" name="nickname" value="{{ jogador.nickname|default:request.session.utilizador_nickname|default:'' }}" minlength="3" maxlength="24" pattern="[A-Za-z0-9_\-]{3,24}" title="3 a 24 caracteres: letras, números, _ ou -" required>
+					</div>
+					<div class="field">
+						<label for="profile-country">País</label>
+						<select id="profile-country" name="country" data-selected="{{ jogador.pais|default:'' }}">
+							{% include "core/_country_options.html" %}
+						</select>
+					</div>
+				</div>
+				<div class="form-actions">
+					<button class="btn btn-primary" type="submit">Guardar alterações</button>
+					{% if error %}
+						<span class="form-error" id="profile-status" role="status" aria-live="polite">{{ error }}</span>
+					{% elif success %}
+						<span class="form-status" id="profile-status" role="status" aria-live="polite">{{ success }}</span>
+					{% endif %}
+				</div>
+			</form>
+		</section>
+
+		<aside class="panel">
+			<h3>A minha equipa</h3>
+			<div class="team-box" id="current-team" {% if not equipa %}hidden{% endif %}>
+				<div class="team-info-row">
+					<div class="team-details">
+						<h4>{{ equipa.nome }}</h4>
+						<p>{{ equipa.pais|default:"País não definido" }} · Counter-Strike 2</p>
+					</div>
+					<span class="team-tag-badge">{{ equipa.tag }}</span>
+				</div>
+				<div class="team-actions">
+					<a class="btn btn-primary" href="{% url 'minha_equipa' %}">Ver equipa</a>
+				</div>
+			</div>
+			<div class="team-box" id="no-team" {% if equipa %}hidden{% endif %}>
+				<div class="team-details">
+					<h4>Sem equipa</h4>
+					<p style="margin-top:4px;">Encontra jogadores e junta-te a uma equipa para entrar na competição.</p>
+				</div>
+				<div class="team-actions" style="margin-top:10px;">
+					<a class="btn btn-primary" href="{% url 'comunidade' %}">Ver comunidade</a>
+					<a class="btn btn-ghost" href="{% url 'criar_equipa' %}">Criar equipa</a>
+				</div>
+			</div>
+		</aside>
+	</div>
+</main>
+
+<footer>
+	<div class="container footer-inner">
+		<span>&copy; 2026 NEXUS ARENA</span>
+		<div class="footer-links">
+			<a href="#">Termos de serviço</a>
+			<a href="#">Privacidade</a>
+		</div>
+	</div>
+</footer>
+
+<script>
+	const mobileMenu = document.querySelector(".mobile-menu");
+	const primaryNavigation = document.getElementById("primary-navigation");
+
+	if (mobileMenu && primaryNavigation) {
+		mobileMenu.addEventListener("click", () => {
+			const isOpen = mobileMenu.getAttribute("aria-expanded") === "true";
+			mobileMenu.setAttribute("aria-expanded", String(!isOpen));
+			mobileMenu.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+			primaryNavigation.classList.toggle("open", !isOpen);
+		});
+
+		primaryNavigation.addEventListener("click", (event) => {
+			if (event.target.closest("a")) {
+				mobileMenu.setAttribute("aria-expanded", "false");
+				mobileMenu.setAttribute("aria-label", "Abrir menu");
+				primaryNavigation.classList.remove("open");
+			}
+		});
+	}
+
+	const userDropdown = document.getElementById("userDropdown");
+	const userDropdownBtn = document.getElementById("userDropdownBtn");
+
+	if (userDropdown && userDropdownBtn) {
+		userDropdownBtn.addEventListener("click", (event) => {
+			event.stopPropagation();
+			const isOpen = userDropdown.classList.toggle("open");
+			userDropdownBtn.setAttribute("aria-expanded", String(isOpen));
+		});
+
+		document.addEventListener("click", (event) => {
+			if (!userDropdown.contains(event.target)) {
+				userDropdown.classList.remove("open");
+				userDropdownBtn.setAttribute("aria-expanded", "false");
+			}
+		});
+	}
+
+	const countrySelect = document.getElementById("profile-country");
+	if (countrySelect) {
+		const savedCountry = countrySelect.getAttribute("data-selected");
+		if (savedCountry) {
+			countrySelect.value = savedCountry;
+		} else {
+			countrySelect.value = "";
+		}
+	}
+</script>
+</body>
+</html>

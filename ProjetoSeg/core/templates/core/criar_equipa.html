@@ -1,0 +1,190 @@
+{% load static %}
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#050811">
+	<title>Criar equipa | NEXUS ARENA</title>
+	<link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+<header class="container nav">
+	<a class="logo" href="{% url 'pagina_inicial' %}"><span class="logo-mark"></span>NEXUS ARENA</a>
+	<nav class="nav-links" id="primary-navigation" aria-label="Navegação principal">
+		<a href="{% url 'jogos' %}">Jogos</a>
+		<a href="{% url 'torneios' %}">Torneios</a>
+		<a href="{% url 'comunidade' %}">Comunidade</a>
+	</nav>
+	<div class="nav-actions">
+		{% if request.session.utilizador_nickname %}
+			<div class="user-dropdown" id="userDropdown">
+				<button class="btn btn-primary" type="button" id="userDropdownBtn" aria-expanded="false" aria-controls="userDropdownMenu">
+					{{ request.session.utilizador_nickname }} ▾
+				</button>
+				<div class="dropdown-menu" id="userDropdownMenu" role="menu">
+                    <a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+                    <a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+                    <a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
+                    <a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
+                </div>
+			</div>
+		{% else %}
+			<a class="btn btn-primary" href="{% url 'login' %}">Entrar</a>
+		{% endif %}
+	</div>
+	<button class="mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">☰</button>
+</header>
+
+<main class="container">
+	<div class="page-heading">
+		<div>
+			<div class="eyebrow">Nova formação</div>
+			<h1>Criar <span class="gradient">equipa.</span></h1>
+		</div>
+	</div>
+
+	<div class="create-layout">
+		<section class="panel">
+			<h2>Dados da equipa</h2>
+			<p class="panel-desc">Define a identidade da tua equipa. Ficarás automaticamente registado como membro inicial do plantel.</p>
+
+			{% if error %}
+				<p class="form-error" role="alert">{{ error }}</p>
+			{% endif %}
+
+			<form method="POST" action="{% url 'criar_equipa' %}" id="create-team-form">
+				{% csrf_token %}
+				<div class="field-grid">
+					<div class="field">
+						<label for="team-name">Nome da equipa</label>
+						<input id="team-name" name="nome" type="text" value="{{ form_data.nome|default:'' }}" placeholder="Ex.: Lusitanos Gaming" minlength="3" maxlength="100" required>
+					</div>
+
+					<div class="field">
+						<label for="team-tag">Tag</label>
+						<input id="team-tag" name="tag" type="text" value="{{ form_data.tag|default:'' }}" placeholder="Ex.: LUS" minlength="3" maxlength="3" style="text-transform:uppercase" required>
+
+					</div>
+
+					<div class="field">
+						<label for="team-country">País</label>
+						<select id="team-country" name="pais" data-selected="{{ form_data.pais|default:'' }}">
+							{% include "core/_country_options.html" %}
+						</select>
+					</div>
+
+					<div class="field">
+						<label for="creator-role">A tua função na equipa</label>
+						<select id="creator-role" name="funcao" required>
+							<option value="IGL" {% if form_data.funcao == "IGL" or not form_data.funcao %}selected{% endif %}>IGL</option>
+							<option value="AWPer" {% if form_data.funcao == "AWPer" %}selected{% endif %}>AWPer</option>
+							<option value="Entry Fragger" {% if form_data.funcao == "Entry Fragger" %}selected{% endif %}>Entry Fragger</option>
+							<option value="Lurker" {% if form_data.funcao == "Lurker" %}selected{% endif %}>Lurker</option>
+							<option value="Support" {% if form_data.funcao == "Support" %}selected{% endif %}>Support</option>
+						</select>
+					</div>
+				</div>
+
+				<div class="form-actions">
+					<button class="btn btn-primary" type="submit">Criar equipa</button>
+					<a class="btn btn-ghost" href="{% url 'perfil' %}">Cancelar</a>
+				</div>
+			</form>
+		</section>
+
+		<aside class="panel">
+			<h2>Pré-visualização</h2>
+			<p class="panel-desc">Assim aparecerá a tua equipa na NEXUS ARENA.</p>
+			<div class="preview-card">
+				<div class="preview-top">
+					<div class="preview-badge" id="preview-tag">TAG</div>
+					<div class="preview-info">
+						<h3 id="preview-name">Nome da Equipa</h3>
+						<p id="preview-country">País não definido</p>
+					</div>
+				</div>
+			</div>
+		</aside>
+	</div>
+</main>
+
+<footer>
+	<div class="container footer-inner">
+		<span>&copy; 2026 NEXUS ARENA</span>
+		<div class="footer-links">
+			<a href="#">Termos de serviço</a>
+			<a href="#">Privacidade</a>
+		</div>
+	</div>
+</footer>
+
+<script>
+	const mobileMenu = document.querySelector(".mobile-menu");
+	const primaryNavigation = document.getElementById("primary-navigation");
+
+	if (mobileMenu && primaryNavigation) {
+		mobileMenu.addEventListener("click", () => {
+			const isOpen = mobileMenu.getAttribute("aria-expanded") === "true";
+			mobileMenu.setAttribute("aria-expanded", String(!isOpen));
+			mobileMenu.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+			primaryNavigation.classList.toggle("open", !isOpen);
+		});
+
+		primaryNavigation.addEventListener("click", (event) => {
+			if (event.target.closest("a")) {
+				mobileMenu.setAttribute("aria-expanded", "false");
+				mobileMenu.setAttribute("aria-label", "Abrir menu");
+				primaryNavigation.classList.remove("open");
+			}
+		});
+	}
+
+	const userDropdown = document.getElementById("userDropdown");
+	const userDropdownBtn = document.getElementById("userDropdownBtn");
+
+	if (userDropdown && userDropdownBtn) {
+		userDropdownBtn.addEventListener("click", (event) => {
+			event.stopPropagation();
+			const isOpen = userDropdown.classList.toggle("open");
+			userDropdownBtn.setAttribute("aria-expanded", String(isOpen));
+		});
+
+		document.addEventListener("click", (event) => {
+			if (!userDropdown.contains(event.target)) {
+				userDropdown.classList.remove("open");
+				userDropdownBtn.setAttribute("aria-expanded", "false");
+			}
+		});
+	}
+
+	// Pré-visualização em tempo real
+	const teamNameInput = document.getElementById("team-name");
+	const teamTagInput = document.getElementById("team-tag");
+	const teamCountrySelect = document.getElementById("team-country");
+
+	const previewName = document.getElementById("preview-name");
+	const previewTag = document.getElementById("preview-tag");
+	const previewCountry = document.getElementById("preview-country");
+
+	if (teamCountrySelect) {
+		const savedCountry = teamCountrySelect.getAttribute("data-selected");
+		teamCountrySelect.value = savedCountry || "";
+	}
+
+	function updatePreview() {
+		const nameVal = teamNameInput.value.trim();
+		const tagVal = teamTagInput.value.trim().toUpperCase();
+		const countryVal = teamCountrySelect.value;
+
+		previewName.textContent = nameVal || "Nome da Equipa";
+		previewTag.textContent = tagVal || "TAG";
+		previewCountry.textContent = countryVal || "País não definido";
+	}
+
+	teamNameInput.addEventListener("input", updatePreview);
+	teamTagInput.addEventListener("input", updatePreview);
+	teamCountrySelect.addEventListener("change", updatePreview);
+	updatePreview();
+</script>
+</body>
+</html>

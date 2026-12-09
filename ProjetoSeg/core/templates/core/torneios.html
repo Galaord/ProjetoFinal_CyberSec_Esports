@@ -1,0 +1,260 @@
+{% load static %}
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#050811">
+	<title>Torneios | NEXUS ARENA</title>
+	<link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+	<header class="container nav">
+		<a class="logo" href="{% url 'pagina_inicial' %}" aria-label="NEXUS ARENA, página inicial"><span class="logo-mark" aria-hidden="true"></span>NEXUS ARENA</a>
+		<nav class="nav-links" id="primary-navigation" aria-label="Navegação principal">
+			<a href="{% url 'jogos' %}">Jogos</a>
+			<a href="{% url 'torneios' %}" class="active" aria-current="page">Torneios</a>
+			<a href="{% url 'comunidade' %}">Comunidade</a>
+		</nav>
+		<div class="nav-actions">
+			{% if request.session.utilizador_nickname %}
+				<div class="user-dropdown" id="userDropdown">
+					<button class="btn btn-primary" type="button" id="userDropdownBtn" aria-expanded="false" aria-controls="userDropdownMenu">
+						{{ request.session.utilizador_nickname }} ▾
+					</button>
+					<div class="dropdown-menu" id="userDropdownMenu" role="menu">
+						<a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+						<a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+						<a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
+						<a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
+					</div>
+				</div>
+			{% else %}
+				<a class="btn btn-primary" href="{% url 'login' %}">Entrar</a>
+			{% endif %}
+		</div>
+		<button class="mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">☰</button>
+	</header>
+
+	<main class="container">
+		<section class="page-header" aria-labelledby="page-title">
+			<div class="eyebrow">A agenda da arena</div>
+			<h1 id="page-title">Torneios <span class="gradient-text">CS2.</span></h1>
+			<p class="page-desc">Descobre os próximos desafios, acompanha os torneios em curso e consulta os detalhes de cada evento.</p>
+			{% if is_admin %}
+				<div style="margin-top: 22px;">
+					<a class="btn btn-primary" href="{% url 'criar_torneio' %}">+ Criar torneio</a>
+				</div>
+			{% endif %}
+		</section>
+
+		<div class="controls-bar">
+			<div class="tabs" role="tablist" aria-label="Filtrar torneios por estado">
+				<button class="tab-btn active" type="button" data-filter="running" role="tab" aria-selected="true">Em Andamento</button>
+				<button class="tab-btn" type="button" data-filter="upcoming" role="tab" aria-selected="false">Planeados</button>
+				<button class="tab-btn" type="button" data-filter="finished" role="tab" aria-selected="false">Concluídos</button>
+			</div>
+
+			<div class="search-filter">
+				<input type="text" class="search-input" id="search-input" placeholder="Pesquisar torneio por nome...">
+			</div>
+		</div>
+
+		<section class="tournament-group" data-status="running" aria-labelledby="running-title">
+			<h2 class="section-title" id="running-title"><span class="live-mark" aria-hidden="true"></span>Em Andamento</h2>
+			<div class="tournaments" id="running-list">
+				{% for t in torneios %}
+					{% if t.estado == 'Em andamento' %}
+					<a href="{% url 'detalhe_torneio' t.id %}" class="tournament" data-name="{{ t.nome|lower }}">
+						<div class="t-top">
+							<span class="tag">Em andamento</span>
+							<span class="prize">{{ t.formato }}</span>
+						</div>
+						<h3>{{ t.nome }}</h3>
+						<p class="meta">{{ t.jogo }} · Início: {{ t.data_inicio }}</p>
+						<div class="t-bottom">
+							<span>Fim: {{ t.data_fim|default:"Por definir" }}</span>
+							<span style="color: var(--cyan); font-weight: 700;">Ver detalhes &rarr;</span>
+						</div>
+					</a>
+					{% endif %}
+				{% endfor %}
+			</div>
+		</section>
+
+		<section class="tournament-group" data-status="upcoming" aria-labelledby="upcoming-title" hidden>
+			<h2 class="section-title" id="upcoming-title"><span class="live-mark upcoming" aria-hidden="true"></span>Planeados</h2>
+			<div class="tournaments" id="upcoming-list">
+				{% for t in torneios %}
+					{% if t.estado == 'Planeado' %}
+					<a href="{% url 'detalhe_torneio' t.id %}" class="tournament" data-name="{{ t.nome|lower }}">
+						<div class="t-top">
+							<span class="tag upcoming">Planeado</span>
+							<span class="prize">{{ t.formato }}</span>
+						</div>
+						<h3>{{ t.nome }}</h3>
+						<p class="meta">{{ t.jogo }} · Início: {{ t.data_inicio }}</p>
+						<div class="t-bottom">
+							<span>Fim: {{ t.data_fim|default:"Por definir" }}</span>
+							<span style="color: var(--cyan); font-weight: 700;">Ver detalhes &rarr;</span>
+						</div>
+					</a>
+					{% endif %}
+				{% endfor %}
+			</div>
+		</section>
+
+		<section class="tournament-group" data-status="finished" aria-labelledby="finished-title" hidden>
+			<h2 class="section-title" id="finished-title"><span class="live-mark finished" aria-hidden="true"></span>Concluídos</h2>
+			<div class="tournaments" id="finished-list">
+				{% for t in torneios %}
+					{% if t.estado == 'Concluido' %}
+					<a href="{% url 'detalhe_torneio' t.id %}" class="tournament" data-name="{{ t.nome|lower }}">
+						<div class="t-top">
+							<span class="tag concluido">Concluído</span>
+							<span class="prize">{{ t.formato }}</span>
+						</div>
+						<h3>{{ t.nome }}</h3>
+						<p class="meta">{{ t.jogo }} · Início: {{ t.data_inicio }}</p>
+						<div class="t-bottom">
+							<span>Fim: {{ t.data_fim|default:"Por definir" }}</span>
+							<span style="color: var(--cyan); font-weight: 700;">Ver detalhes &rarr;</span>
+						</div>
+					</a>
+					{% endif %}
+				{% endfor %}
+			</div>
+		</section>
+
+		<p id="no-results-msg" style="display: none; color: var(--muted); text-align: center; padding: 40px 0;">
+			Nenhum torneio encontrado para a tua pesquisa.
+		</p>
+	</main>
+
+	<footer class="container">
+		<div class="footer-inner">
+			<span>&copy; 2026 NEXUS ARENA</span>
+			<div class="footer-links">
+				<a href="#">Termos de servi&ccedil;o</a>
+				<a href="#">Privacidade</a>
+			</div>
+		</div>
+	</footer>
+
+	<script>
+		const mobileMenu = document.querySelector(".mobile-menu");
+		const primaryNavigation = document.getElementById("primary-navigation");
+
+		if (mobileMenu && primaryNavigation) {
+			mobileMenu.addEventListener("click", () => {
+				const isOpen = mobileMenu.getAttribute("aria-expanded") === "true";
+				mobileMenu.setAttribute("aria-expanded", String(!isOpen));
+				mobileMenu.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+				primaryNavigation.classList.toggle("open", !isOpen);
+			});
+
+			primaryNavigation.addEventListener("click", (event) => {
+				if (event.target.closest("a")) {
+					mobileMenu.setAttribute("aria-expanded", "false");
+					mobileMenu.setAttribute("aria-label", "Abrir menu");
+					primaryNavigation.classList.remove("open");
+				}
+			});
+		}
+
+		const userDropdown = document.getElementById("userDropdown");
+		const userDropdownBtn = document.getElementById("userDropdownBtn");
+
+		if (userDropdown && userDropdownBtn) {
+			userDropdownBtn.addEventListener("click", (event) => {
+				event.stopPropagation();
+				const isOpen = userDropdown.classList.toggle("open");
+				userDropdownBtn.setAttribute("aria-expanded", String(isOpen));
+			});
+
+			document.addEventListener("click", (event) => {
+				if (!userDropdown.contains(event.target)) {
+					userDropdown.classList.remove("open");
+					userDropdownBtn.setAttribute("aria-expanded", "false");
+				}
+			});
+		}
+
+		// Garante mensagem de estado vazio caso alguma categoria não tenha torneios
+		const emptyMessages = {
+			"running-list": "Não existem torneios em andamento.",
+			"upcoming-list": "Não existem torneios planeados.",
+			"finished-list": "Não existem torneios concluídos."
+		};
+
+		Object.entries(emptyMessages).forEach(([listId, message]) => {
+			const container = document.getElementById(listId);
+			if (container && container.querySelectorAll(".tournament").length === 0) {
+				const emptyEl = document.createElement("p");
+				emptyEl.className = "empty-state";
+				emptyEl.textContent = message;
+				container.appendChild(emptyEl);
+			}
+		});
+
+		// Filtro por abas e por nome do torneio
+		const filterTabs = document.querySelectorAll(".tab-btn");
+		const tournamentGroups = document.querySelectorAll(".tournament-group");
+		const searchInput = document.getElementById("search-input");
+		const noResultsMsg = document.getElementById("no-results-msg");
+
+		let currentFilter = "running";
+
+		function filterTournaments() {
+			const query = searchInput.value.toLowerCase();
+			let visibleCount = 0;
+
+			tournamentGroups.forEach((group) => {
+				const status = group.getAttribute("data-status");
+				const matchesTab = (status === currentFilter);
+				
+				if (!matchesTab) {
+					group.hidden = true;
+					return;
+				}
+
+				let groupHasVisible = false;
+				const tournamentsInGroup = group.querySelectorAll(".tournament");
+
+				tournamentsInGroup.forEach((card) => {
+					const name = card.getAttribute("data-name") || "";
+					const matchesSearch = name.includes(query);
+
+					if (matchesSearch) {
+						card.style.display = "flex";
+						groupHasVisible = true;
+						visibleCount++;
+					} else {
+						card.style.display = "none";
+					}
+				});
+
+				group.hidden = !groupHasVisible;
+			});
+
+			noResultsMsg.style.display = (visibleCount === 0) ? "block" : "none";
+		}
+
+		filterTabs.forEach((tab) => {
+			tab.addEventListener("click", () => {
+				currentFilter = tab.getAttribute("data-filter");
+
+				filterTabs.forEach((btn) => {
+					const isSelected = btn === tab;
+					btn.classList.toggle("active", isSelected);
+					btn.setAttribute("aria-selected", String(isSelected));
+				});
+
+				filterTournaments();
+			});
+		});
+
+		searchInput.addEventListener("input", filterTournaments);
+		filterTournaments();
+	</script>
+</body>
+</html>

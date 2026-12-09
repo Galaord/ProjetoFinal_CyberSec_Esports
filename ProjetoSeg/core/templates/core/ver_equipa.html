@@ -1,0 +1,183 @@
+{% load static %}
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#050811">
+	<title>{{ equipa.nome }} | NEXUS ARENA</title>
+	<link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+<header class="container nav">
+	<a class="logo" href="{% url 'pagina_inicial' %}"><span class="logo-mark"></span>NEXUS ARENA</a>
+	<nav class="nav-links" id="primary-navigation" aria-label="Navegação principal">
+		<a href="{% url 'jogos' %}">Jogos</a>
+		<a href="{% url 'torneios' %}">Torneios</a>
+		<a href="{% url 'comunidade' %}">Comunidade</a>
+	</nav>
+	<div class="nav-actions">
+		{% if request.session.utilizador_nickname %}
+			<div class="user-dropdown" id="userDropdown">
+				<button class="btn btn-primary" type="button" id="userDropdownBtn" aria-expanded="false" aria-controls="userDropdownMenu">
+					{{ request.session.utilizador_nickname }} ▾
+				</button>
+				<div class="dropdown-menu" id="userDropdownMenu" role="menu">
+					<a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+					<a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+					<a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
+					<a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
+				</div>
+			</div>
+		{% else %}
+			<a class="btn btn-primary" href="{% url 'login' %}">Entrar</a>
+		{% endif %}
+	</div>
+	<button class="mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">☰</button>
+</header>
+
+<main class="container">
+	<div class="page-header-flex">
+		<div class="heading">
+			<div class="eyebrow">Perfil de equipa</div>
+			<h1>{{ equipa.nome }}</h1>
+		</div>
+		{% if is_criador %}
+		<div>
+			<a class="btn btn-primary" href="{% url 'gestao_equipa' %}">Gerir equipa</a>
+		</div>
+		{% endif %}
+	</div>
+
+	<section class="team-banner" aria-label="Resumo da equipa">
+		<div class="team-logo">{{ equipa.tag }}</div>
+		<div class="team-title">
+			<h2>{{ equipa.nome }}</h2>
+			<p>{{ equipa.pais|default:"País não definido" }} · Counter-Strike 2</p>
+		</div>
+		<div class="banner-meta">
+			<div><strong>{{ equipa.vitorias }}–{{ equipa.derrotas }}</strong>Registo</div>
+		</div>
+	</section>
+
+	<section class="summary" aria-label="Estatísticas da equipa">
+		<div class="summary-card">
+			<span>Jogadores no plantel</span>
+			<strong>{{ membros|length }} / 5</strong>
+		</div>
+		<div class="summary-card">
+			<span>Torneios disputados</span>
+			<strong>{{ torneios_disputados|default:0 }}</strong>
+		</div>
+		<div class="summary-card">
+			<span>Estado da equipa</span>
+			<strong>Ativa</strong>
+		</div>
+	</section>
+
+	<div class="layout">
+		<section class="panel">
+			<div class="panel-head">
+				<h3>Plantel</h3>
+			</div>
+			<div style="overflow-x:auto">
+				<table class="roster">
+					<thead>
+						<tr>
+							<th>Jogador</th>
+							<th>Função</th>
+							<th>Desde</th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for membro in membros %}
+						<tr>
+							<td>
+								<div class="player">
+									<span class="player-avatar">{{ membro.jogador.nickname|slice:":2"|upper }}</span>
+									<span>{{ membro.jogador.nickname }}{% if membro.jogador_id == equipa.criador_id %}<small>Capitão</small>{% endif %}</span>
+								</div>
+							</td>
+							<td><span class="role">{{ membro.funcao }}</span></td>
+							<td>{{ membro.data_entrada|date:"M Y" }}</td>
+						</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<aside class="panel">
+			<div class="panel-head">
+				<h3>Próximos Jogos</h3>
+				<span class="muted">Calendário</span>
+			</div>
+			{% if proximos_jogos %}
+			<div class="matches-list">
+				{% for jogo in proximos_jogos %}
+				<div class="match-card">
+					<div class="match-info">
+						<span class="match-tournament">{{ jogo.torneio.nome }}</span>
+						<span class="match-vs">
+							{% if jogo.equipa1_id == equipa.id %}
+								vs {{ jogo.equipa2.nome }}
+							{% else %}
+								vs {{ jogo.equipa1.nome }}
+							{% endif %}
+						</span>
+					</div>
+					<div class="match-date">
+						{{ jogo.data_jogo|date:"d/m/Y H:i" }}
+					</div>
+				</div>
+				{% endfor %}
+			</div>
+			{% else %}
+			<p style="color:var(--muted); font-size:12px; margin:10px 0 0;">Não existem jogos agendados para breve.</p>
+			{% endif %}
+		</aside>
+	</div>
+</main>
+
+<footer>
+	<div class="container footer-inner">
+		<span>&copy; 2026 NEXUS ARENA</span>
+		<div class="footer-links">
+			<a href="#">Termos de serviço</a>
+			<a href="#">Privacidade</a>
+		</div>
+	</div>
+</footer>
+
+<script>
+	const mobileMenu = document.querySelector(".mobile-menu");
+	const primaryNavigation = document.getElementById("primary-navigation");
+
+	if (mobileMenu && primaryNavigation) {
+		mobileMenu.addEventListener("click", () => {
+			const isOpen = mobileMenu.getAttribute("aria-expanded") === "true";
+			mobileMenu.setAttribute("aria-expanded", String(!isOpen));
+			mobileMenu.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+			primaryNavigation.classList.toggle("open", !isOpen);
+		});
+	}
+
+	const userDropdown = document.getElementById("userDropdown");
+	const userDropdownBtn = document.getElementById("userDropdownBtn");
+
+	if (userDropdown && userDropdownBtn) {
+		userDropdownBtn.addEventListener("click", (event) => {
+			event.stopPropagation();
+			const isOpen = userDropdown.classList.toggle("open");
+			userDropdownBtn.setAttribute("aria-expanded", String(isOpen));
+		});
+
+		document.addEventListener("click", (event) => {
+			if (!userDropdown.contains(event.target)) {
+				userDropdown.classList.remove("open");
+				userDropdownBtn.setAttribute("aria-expanded", "false");
+			}
+		});
+	}
+</script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+{% load static %}
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#050811">
+	<title>{{ torneio.nome }} | NEXUS ARENA</title>
+	<link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+	<header class="container nav">
+		<a class="logo" href="{% url 'pagina_inicial' %}" aria-label="NEXUS ARENA, página inicial"><span class="logo-mark" aria-hidden="true"></span>NEXUS ARENA</a>
+		<nav class="nav-links" id="primary-navigation" aria-label="Navegação principal">
+			<a href="{% url 'jogos' %}">Jogos</a>
+			<a href="{% url 'torneios' %}">Torneios</a>
+			<a href="{% url 'comunidade' %}">Comunidade</a>
+		</nav>
+		<div class="nav-actions">
+			{% if request.session.utilizador_nickname %}
+				<div class="user-dropdown" id="userDropdown">
+					<button class="btn btn-primary" type="button" id="userDropdownBtn" aria-expanded="false" aria-controls="userDropdownMenu">
+						{{ request.session.utilizador_nickname }} ▾
+					</button>
+					<div class="dropdown-menu" id="userDropdownMenu" role="menu">
+						<a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+						<a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+						<a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
+						<a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
+					</div>
+				</div>
+			{% else %}
+				<a class="btn btn-primary" href="{% url 'login' %}">Entrar</a>
+			{% endif %}
+		</div>
+		<button class="mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">☰</button>
+	</header>
+
+	<main class="container">
+		<a class="back-btn" href="{% url 'torneios' %}">&larr; Voltar à lista de torneios</a>
+		
+		<div class="card">
+			<div class="eyebrow">Detalhes do Evento</div>
+			<h1>{{ torneio.nome }}</h1>
+			<p class="meta-info">Jogo: <strong>{{ torneio.jogo }}</strong> &middot; Formato: <strong>{{ torneio.formato }}</strong></p>
+
+			<div class="info-grid">
+				<div class="info-box">
+					<span>Data de Início</span>
+					<strong>{{ torneio.data_inicio }}</strong>
+				</div>
+				<div class="info-box">
+					<span>Data de Fim</span>
+					<strong>{{ torneio.data_fim|default:"Por definir" }}</strong>
+				</div>
+				<div class="info-box">
+					<span>Formato Geral</span>
+					<strong>{{ torneio.formato }}</strong>
+				</div>
+				<div class="info-box">
+					<span>Estado Atual</span>
+					<strong style="color: var(--cyan);">{{ torneio.estado }}</strong>
+				</div>
+			</div>
+		</div>
+
+		{% if partidas_concluidas %}
+		<h2 class="section-title"><span class="live-mark" aria-hidden="true"></span>Partidas Concluídas & Resultados</h2>
+		<div class="matches-grid">
+			{% for item in partidas_concluidas %}
+			{% with partida=item.partida %}
+			<div class="match-card open-match-popup" data-match-id="{{ partida.id }}" data-match-title="{{ torneio.nome }} - {{ partida.fase }}">
+				<div class="match-header">
+					<span>{{ partida.fase }}</span>
+					<span style="color: var(--cyan);">{{ partida.formato }}</span>
+				</div>
+				<div class="match-teams-row">
+					<span class="team-name">{{ partida.equipa1.nome }}</span>
+					<span class="match-score-badge">{{ partida.mapas_equipa1 }} - {{ partida.mapas_equipa2 }}</span>
+					<span class="team-name right">{{ partida.equipa2.nome }}</span>
+				</div>
+				<div class="match-footer">
+					<span>Vencedor: <strong>{{ partida.vencedor.nome|default:"Empate" }}</strong></span>
+					<span>{{ partida.data_jogo|date:"d M Y, H:i" }}</span>
+				</div>
+			</div>
+
+			<!-- Dados ocultos para popular o pop-up -->
+			<div class="match-data-source" id="data-match-{{ partida.id }}" style="display: none;">
+				<div class="map-tabs">
+					{% for mapa in item.mapas %}
+					<button type="button" class="map-tab {% if forloop.first %}active{% endif %}" data-target="pane-{{ partida.id }}-{{ mapa.id }}">
+						Mapa {{ mapa.numero_mapa }}: {{ mapa.nome }}
+					</button>
+					{% endfor %}
+				</div>
+
+				{% for mapa in item.mapas %}
+				<div class="map-pane {% if forloop.first %}active{% endif %}" id="pane-{{ partida.id }}-{{ mapa.id }}">
+					<div class="map-score-header">
+						{{ partida.equipa1.nome }} <span style="color:#fff;">{{ mapa.rondas_equipa1 }}</span> - <span style="color:#fff;">{{ mapa.rondas_equipa2 }}</span> {{ partida.equipa2.nome }}
+					</div>
+
+					<div class="teams-stats-grid">
+						<!-- Equipa 1 -->
+						<div class="team-stats-box">
+							<h4>{{ partida.equipa1.nome }}</h4>
+							<div class="stats-table-wrap">
+								<table class="stats-table">
+									<thead>
+										<tr>
+											<th>Jogador</th>
+											<th>K</th>
+											<th>D</th>
+											<th>A</th>
+											<th>KDA</th>
+											<th>MVP</th>
+											<th>Dano</th>
+										</tr>
+									</thead>
+									<tbody>
+										{% for jogador in mapa.jogadores %}
+											{% if jogador.equipa_id == partida.equipa1_id %}
+											<tr>
+												<td><strong>{{ jogador.nickname }}</strong></td>
+												<td>{{ jogador.kills }}</td>
+												<td>{{ jogador.deaths }}</td>
+												<td>{{ jogador.assists }}</td>
+												<td><strong style="color: var(--cyan);">{{ jogador.kda|floatformat:2 }}</strong></td>
+												<td>{{ jogador.mvps }}</td>
+												<td>{{ jogador.dano_total }}</td>
+											</tr>
+											{% endif %}
+										{% endfor %}
+									</tbody>
+								</table>
+							</div>
+						</div>
+
+						<!-- Equipa 2 -->
+						<div class="team-stats-box">
+							<h4>{{ partida.equipa2.nome }}</h4>
+							<div class="stats-table-wrap">
+								<table class="stats-table">
+									<thead>
+										<tr>
+											<th>Jogador</th>
+											<th>K</th>
+											<th>D</th>
+											<th>A</th>
+											<th>KDA</th>
+											<th>MVP</th>
+											<th>Dano</th>
+										</tr>
+									</thead>
+									<tbody>
+										{% for jogador in mapa.jogadores %}
+											{% if jogador.equipa_id == partida.equipa2_id %}
+											<tr>
+												<td><strong>{{ jogador.nickname }}</strong></td>
+												<td>{{ jogador.kills }}</td>
+												<td>{{ jogador.deaths }}</td>
+												<td>{{ jogador.assists }}</td>
+												<td><strong style="color: var(--cyan);">{{ jogador.kda|floatformat:2 }}</strong></td>
+												<td>{{ jogador.mvps }}</td>
+												<td>{{ jogador.dano_total }}</td>
+											</tr>
+											{% endif %}
+										{% endfor %}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					</div>
+				</div>
+				{% endfor %}
+			</div>
+			{% endwith %}
+			{% endfor %}
+		</div>
+		{% endif %}
+
+		{% if partidas_agendadas %}
+		<h2 class="section-title" style="margin-top: 50px;"><span class="live-mark upcoming" aria-hidden="true"></span>Próximos Jogos (Agendados)</h2>
+		<div class="matches-grid">
+			{% for item in partidas_agendadas %}
+			{% with partida=item.partida %}
+			<div class="match-card" style="cursor: default;">
+				<div class="match-header">
+					<span>{{ partida.fase }}</span>
+					<span style="color: var(--red);">{{ partida.estado }}</span>
+				</div>
+				<div class="match-teams-row">
+					<span class="team-name">{{ partida.equipa1.nome }}</span>
+					<span class="match-score-badge" style="font-size: 13px; color: var(--muted);">VS</span>
+					<span class="team-name right">{{ partida.equipa2.nome }}</span>
+				</div>
+				<div class="match-footer">
+					<span>Formato: {{ partida.formato }}</span>
+					<span>{{ partida.data_jogo|date:"d M Y, H:i" }}</span>
+				</div>
+			</div>
+			{% endwith %}
+			{% endfor %}
+		</div>
+		{% endif %}
+	</main>
+
+	<!-- POP-UP GLOBAL -->
+	<div id="match-details-popup" class="popup-overlay">
+		<div class="popup-box">
+			<h3 id="popup-main-title">Estatísticas da Partida</h3>
+			<div id="popup-body-content"></div>
+			<button class="popup-close-btn" onclick="closeMatchPopup()">Fechar</button>
+		</div>
+	</div>
+
+	<footer class="container">
+		<div class="footer-inner">
+			<span>&copy; 2026 NEXUS ARENA</span>
+			<div class="footer-links">
+				<a href="#">Termos de serviço</a>
+				<a href="#">Privacidade</a>
+			</div>
+		</div>
+	</footer>
+
+	<script>
+		const mobileMenu = document.querySelector(".mobile-menu");
+		const primaryNavigation = document.getElementById("primary-navigation");
+
+		if (mobileMenu && primaryNavigation) {
+			mobileMenu.addEventListener("click", () => {
+				const isOpen = mobileMenu.getAttribute("aria-expanded") === "true";
+				mobileMenu.setAttribute("aria-expanded", String(!isOpen));
+				mobileMenu.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+				primaryNavigation.classList.toggle("open", !isOpen);
+			});
+
+			primaryNavigation.addEventListener("click", (event) => {
+				if (event.target.closest("a")) {
+					mobileMenu.setAttribute("aria-expanded", "false");
+					mobileMenu.setAttribute("aria-label", "Abrir menu");
+					primaryNavigation.classList.remove("open");
+				}
+			});
+		}
+
+		const userDropdown = document.getElementById("userDropdown");
+		const userDropdownBtn = document.getElementById("userDropdownBtn");
+
+		if (userDropdown && userDropdownBtn) {
+			userDropdownBtn.addEventListener("click", (event) => {
+				event.stopPropagation();
+				const isOpen = userDropdown.classList.toggle("open");
+				userDropdownBtn.setAttribute("aria-expanded", String(isOpen));
+			});
+
+			document.addEventListener("click", (event) => {
+				if (!userDropdown.contains(event.target)) {
+					userDropdown.classList.remove("open");
+					userDropdownBtn.setAttribute("aria-expanded", "false");
+				}
+			});
+		}
+
+		const matchPopup = document.getElementById("match-details-popup");
+		const popupMainTitle = document.getElementById("popup-main-title");
+		const popupBodyContent = document.getElementById("popup-body-content");
+
+		// Abrir pop-up ao clicar num jogo concluído
+		document.querySelectorAll(".open-match-popup").forEach(card => {
+			card.addEventListener("click", () => {
+				const matchId = card.getAttribute("data-match-id");
+				const matchTitle = card.getAttribute("data-match-title");
+				const dataSource = document.getElementById("data-match-" + matchId);
+				if (dataSource) {
+					popupMainTitle.textContent = matchTitle || "Estatísticas da Partida";
+					popupBodyContent.innerHTML = dataSource.innerHTML;
+					matchPopup.style.display = "flex";
+				}
+			});
+		});
+
+		function closeMatchPopup() {
+			matchPopup.style.display = "none";
+		}
+
+		// Fechar pop-up ao clicar fora da caixa
+		matchPopup.addEventListener("click", (e) => {
+			if (e.target === matchPopup) {
+				closeMatchPopup();
+			}
+		});
+
+		// Event listener delegado para alternar entre abas de mapas dentro do pop-up
+		matchPopup.addEventListener("click", (e) => {
+			const tabBtn = e.target.closest(".map-tab");
+			if (!tabBtn) return;
+
+			const popupBox = matchPopup.querySelector(".popup-box");
+			const targetPaneId = tabBtn.getAttribute("data-target");
+
+			popupBox.querySelectorAll(".map-tab").forEach(t => t.classList.remove("active"));
+			popupBox.querySelectorAll(".map-pane").forEach(p => p.classList.remove("active"));
+
+			tabBtn.classList.add("active");
+			const pane = popupBox.querySelector("#" + targetPaneId);
+			if (pane) {
+				pane.classList.add("active");
+			}
+		});
+	</script>
+</body>
+</html>

@@ -1,0 +1,365 @@
+{% load static %}
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#050811">
+	<title>Jogos | NEXUS ARENA</title>
+	<link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+
+<header class="container nav">
+	<a class="logo" href="{% url 'pagina_inicial' %}"><span class="logo-mark"></span>NEXUS ARENA</a>
+	<nav class="nav-links" id="primary-navigation" aria-label="Navegação principal">
+		<a href="{% url 'jogos' %}" class="active" aria-current="page">Jogos</a>
+		<a href="{% url 'torneios' %}">Torneios</a>
+		<a href="{% url 'comunidade' %}">Comunidade</a>
+	</nav>
+	<div class="nav-actions">
+		{% if request.session.utilizador_nickname %}
+			<div class="user-dropdown" id="userDropdown">
+				<button class="btn btn-primary" type="button" id="userDropdownBtn" aria-expanded="false" aria-controls="userDropdownMenu">
+					{{ request.session.utilizador_nickname }} ▾
+				</button>
+				<div class="dropdown-menu" id="userDropdownMenu" role="menu">
+					<a class="dropdown-item" href="{% url 'perfil' %}" role="menuitem">Perfil</a>
+					<a class="dropdown-item" href="{% url 'minha_equipa' %}" role="menuitem">Equipa</a>
+					<a class="dropdown-item" href="{% url 'notificacoes' %}" role="menuitem">Notificações</a>
+					<a class="dropdown-item danger" href="{% url 'logout' %}" role="menuitem">Terminar Sessão</a>
+				</div>
+			</div>
+		{% else %}
+			<a class="btn btn-primary" href="{% url 'login' %}">Entrar</a>
+		{% endif %}
+	</div>
+	<button class="mobile-menu" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">☰</button>
+</header>
+
+<main class="container">
+	<section class="page-header">
+		<div class="eyebrow">Calendário & Resultados</div>
+		<h1>Partidas da <span class="gradient-text">Arena</span></h1>
+		<p class="page-desc">Acompanha os resultados das partidas concluídas e fica a par dos próximos confrontos agendados.</p>
+	</section>
+
+	<div class="controls-bar">
+		<div class="tabs">
+			<button class="tab-btn active" id="btn-tab-concluidos">Concluídos</button>
+			<button class="tab-btn" id="btn-tab-agendados">Agendados</button>
+		</div>
+
+		<div class="search-filter">
+			<input type="text" class="search-input" id="search-input" placeholder="Pesquisar equipa ou torneio...">
+		</div>
+	</div>
+
+	<section class="matches-list" id="matches-container">
+		{% for item in partidas_com_detalhes %}
+		{% with partida=item.partida %}
+		<article class="match-item-wrapper" 
+			data-status="{{ partida.estado }}" 
+			data-search="{{ partida.equipa1.nome|lower }} {{ partida.equipa2.nome|lower }} {{ partida.torneio.nome|lower }}">
+			
+			<div class="match-card {% if partida.estado == 'Concluida' %}open-match-popup{% endif %}" data-match-id="{{ partida.id }}" data-match-title="{{ partida.torneio.nome }} - {{ partida.fase }}">
+				<div class="match-meta">
+					<span class="match-tournament">{{ partida.torneio.nome }}</span>
+					<span class="match-details">{{ partida.fase }} · {{ partida.formato }}</span>
+				</div>
+
+				<div class="match-teams">
+					<div class="team-side left">
+						<span class="{% if partida.vencedor_id == partida.equipa1_id %}winner-name{% elif partida.estado == 'Concluida' %}loser-name{% endif %}">
+							{{ partida.equipa1.nome }}
+						</span>
+						<span class="team-tag">{{ partida.equipa1.tag }}</span>
+					</div>
+
+					<div class="match-score">
+						{% if partida.estado == 'Concluida' %}
+							<span>{{ partida.mapas_equipa1 }}</span>
+							<span style="color: var(--muted); font-size: 14px;">:</span>
+							<span>{{ partida.mapas_equipa2 }}</span>
+						{% else %}
+							<span class="score-vs">VS</span>
+						{% endif %}
+					</div>
+
+					<div class="team-side right">
+						<span class="team-tag">{{ partida.equipa2.tag }}</span>
+						<span class="{% if partida.vencedor_id == partida.equipa2_id %}winner-name{% elif partida.estado == 'Concluida' %}loser-name{% endif %}">
+							{{ partida.equipa2.nome }}
+						</span>
+					</div>
+				</div>
+
+				<div class="match-status-col">
+					{% if partida.estado == 'Concluida' %}
+						<span class="status-badge status-concluida">Concluída</span>
+					{% else %}
+						<span class="status-badge status-agendada">{{ partida.estado }}</span>
+					{% endif %}
+					<span class="match-date">{{ partida.data_jogo|date:"d/m/Y H:i" }}</span>
+				</div>
+			</div>
+
+			<!-- Dados ocultos para popular o pop-up -->
+			{% if partida.estado == 'Concluida' %}
+			<div class="match-data-source" id="data-match-{{ partida.id }}" style="display: none;">
+				<div class="map-tabs">
+					{% for mapa in item.mapas %}
+					<button type="button" class="map-tab {% if forloop.first %}active{% endif %}" data-target="pane-{{ partida.id }}-{{ mapa.id }}">
+						Mapa {{ mapa.numero_mapa }}: {{ mapa.nome }}
+					</button>
+					{% endfor %}
+				</div>
+
+				{% for mapa in item.mapas %}
+				<div class="map-pane {% if forloop.first %}active{% endif %}" id="pane-{{ partida.id }}-{{ mapa.id }}">
+					<div class="map-score-header">
+						{{ partida.equipa1.nome }} <span style="color:#fff;">{{ mapa.rondas_equipa1 }}</span> - <span style="color:#fff;">{{ mapa.rondas_equipa2 }}</span> {{ partida.equipa2.nome }}
+					</div>
+
+					<div class="teams-stats-grid">
+						<!-- Equipa 1 -->
+						<div class="team-stats-box">
+							<h4>{{ partida.equipa1.nome }}</h4>
+							<div class="stats-table-wrap">
+								<table class="stats-table">
+									<thead>
+										<tr>
+											<th>Jogador</th>
+											<th>K</th>
+											<th>D</th>
+											<th>A</th>
+											<th>KDA</th>
+											<th>MVP</th>
+											<th>Dano</th>
+										</tr>
+									</thead>
+									<tbody>
+										{% for jogador in mapa.jogadores %}
+											{% if jogador.equipa_id == partida.equipa1_id %}
+											<tr>
+												<td><strong>{{ jogador.nickname }}</strong></td>
+												<td>{{ jogador.kills }}</td>
+												<td>{{ jogador.deaths }}</td>
+												<td>{{ jogador.assists }}</td>
+												<td><strong style="color: var(--cyan);">{{ jogador.kda|floatformat:2 }}</strong></td>
+												<td>{{ jogador.mvps }}</td>
+												<td>{{ jogador.dano_total }}</td>
+											</tr>
+											{% endif %}
+										{% endfor %}
+									</tbody>
+								</table>
+							</div>
+						</div>
+
+						<!-- Equipa 2 -->
+						<div class="team-stats-box">
+							<h4>{{ partida.equipa2.nome }}</h4>
+							<div class="stats-table-wrap">
+								<table class="stats-table">
+									<thead>
+										<tr>
+											<th>Jogador</th>
+											<th>K</th>
+											<th>D</th>
+											<th>A</th>
+											<th>KDA</th>
+											<th>MVP</th>
+											<th>Dano</th>
+										</tr>
+									</thead>
+									<tbody>
+										{% for jogador in mapa.jogadores %}
+											{% if jogador.equipa_id == partida.equipa2_id %}
+											<tr>
+												<td><strong>{{ jogador.nickname }}</strong></td>
+												<td>{{ jogador.kills }}</td>
+												<td>{{ jogador.deaths }}</td>
+												<td>{{ jogador.assists }}</td>
+												<td><strong style="color: var(--cyan);">{{ jogador.kda|floatformat:2 }}</strong></td>
+												<td>{{ jogador.mvps }}</td>
+												<td>{{ jogador.dano_total }}</td>
+											</tr>
+											{% endif %}
+										{% endfor %}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					</div>
+				</div>
+				{% endfor %}
+			</div>
+			{% endif %}
+
+		</article>
+		{% endwith %}
+		{% empty %}
+		<p style="color: var(--muted); text-align: center; padding: 40px 0;">Não existem partidas registadas na base de dados.</p>
+		{% endfor %}
+
+		<p id="no-results-msg" style="display: none; color: var(--muted); text-align: center; padding: 40px 0;">
+			Nenhuma partida encontrada para este filtro.
+		</p>
+	</section>
+</main>
+
+<!-- POP-UP GLOBAL -->
+<div id="match-details-popup" class="popup-overlay">
+	<div class="popup-box">
+		<h3 id="popup-main-title">Estatísticas da Partida</h3>
+		<div id="popup-body-content"></div>
+		<button class="popup-close-btn" onclick="closeMatchPopup()">Fechar</button>
+	</div>
+</div>
+
+<footer>
+	<div class="container footer-inner">
+		<span>© 2026 NEXUS ARENA</span>
+		<div class="footer-links">
+			<a href="#">Termos de serviço</a>
+			<a href="#">Privacidade</a>
+		</div>
+	</div>
+</footer>
+
+<script>
+	const btnConcluidos = document.getElementById("btn-tab-concluidos");
+	const btnAgendados = document.getElementById("btn-tab-agendados");
+	const searchInput = document.getElementById("search-input");
+	const matchWrappers = document.querySelectorAll(".match-item-wrapper");
+	const noResultsMsg = document.getElementById("no-results-msg");
+
+	const mobileMenu = document.querySelector(".mobile-menu");
+	const primaryNavigation = document.getElementById("primary-navigation");
+
+	let currentFilter = "Concluida";
+
+	mobileMenu.addEventListener("click", () => {
+		const isOpen = mobileMenu.getAttribute("aria-expanded") === "true";
+		mobileMenu.setAttribute("aria-expanded", String(!isOpen));
+		mobileMenu.setAttribute("aria-label", isOpen ? "Abrir menu" : "Fechar menu");
+		primaryNavigation.classList.toggle("open", !isOpen);
+	});
+
+	primaryNavigation.addEventListener("click", (event) => {
+		if (event.target.closest("a")) {
+			mobileMenu.setAttribute("aria-expanded", "false");
+			mobileMenu.setAttribute("aria-label", "Abrir menu");
+			primaryNavigation.classList.remove("open");
+		}
+	});
+
+	const userDropdown = document.getElementById("userDropdown");
+	const userDropdownBtn = document.getElementById("userDropdownBtn");
+
+	if (userDropdown && userDropdownBtn) {
+		userDropdownBtn.addEventListener("click", (event) => {
+			event.stopPropagation();
+			const isOpen = userDropdown.classList.toggle("open");
+			userDropdownBtn.setAttribute("aria-expanded", String(isOpen));
+		});
+
+		document.addEventListener("click", (event) => {
+			if (!userDropdown.contains(event.target)) {
+				userDropdown.classList.remove("open");
+				userDropdownBtn.setAttribute("aria-expanded", "false");
+			}
+		});
+	}
+
+	const matchPopup = document.getElementById("match-details-popup");
+	const popupMainTitle = document.getElementById("popup-main-title");
+	const popupBodyContent = document.getElementById("popup-body-content");
+
+	// Abrir pop-up ao clicar num jogo concluído
+	document.querySelectorAll(".open-match-popup").forEach(card => {
+		card.addEventListener("click", () => {
+			const matchId = card.getAttribute("data-match-id");
+			const matchTitle = card.getAttribute("data-match-title");
+			const dataSource = document.getElementById("data-match-" + matchId);
+			if (dataSource) {
+				popupMainTitle.textContent = matchTitle || "Estatísticas da Partida";
+				popupBodyContent.innerHTML = dataSource.innerHTML;
+				matchPopup.style.display = "flex";
+			}
+		});
+	});
+
+	function closeMatchPopup() {
+		matchPopup.style.display = "none";
+	}
+
+	// Fechar pop-up ao clicar fora da caixa
+	matchPopup.addEventListener("click", (e) => {
+		if (e.target === matchPopup) {
+			closeMatchPopup();
+		}
+	});
+
+	// Alternar entre abas de mapas dentro do pop-up
+	matchPopup.addEventListener("click", (e) => {
+		const tabBtn = e.target.closest(".map-tab");
+		if (!tabBtn) return;
+
+		const popupBox = matchPopup.querySelector(".popup-box");
+		const targetPaneId = tabBtn.getAttribute("data-target");
+
+		popupBox.querySelectorAll(".map-tab").forEach(t => t.classList.remove("active"));
+		popupBox.querySelectorAll(".map-pane").forEach(p => p.classList.remove("active"));
+
+		tabBtn.classList.add("active");
+		const pane = popupBox.querySelector("#" + targetPaneId);
+		if (pane) {
+			pane.classList.add("active");
+		}
+	});
+
+	function filterMatches() {
+		const query = searchInput.value.toLowerCase();
+		let visibleCount = 0;
+
+		matchWrappers.forEach(wrapper => {
+			const status = wrapper.getAttribute("data-status");
+			const searchText = wrapper.getAttribute("data-search");
+
+			const matchesStatus = (status === currentFilter);
+			const matchesSearch = searchText.includes(query);
+
+			if (matchesStatus && matchesSearch) {
+				wrapper.style.display = "flex";
+				visibleCount++;
+			} else {
+				wrapper.style.display = "none";
+			}
+		});
+
+		noResultsMsg.style.display = (visibleCount === 0 && matchWrappers.length > 0) ? "block" : "none";
+	}
+
+	btnConcluidos.addEventListener("click", () => {
+		if (currentFilter === "Concluida") return;
+		currentFilter = "Concluida";
+		btnConcluidos.classList.add("active");
+		btnAgendados.classList.remove("active");
+		filterMatches();
+	});
+
+	btnAgendados.addEventListener("click", () => {
+		if (currentFilter === "Agendada") return;
+		currentFilter = "Agendada";
+		btnAgendados.classList.add("active");
+		btnConcluidos.classList.remove("active");
+		filterMatches();
+	});
+
+	searchInput.addEventListener("input", filterMatches);
+	filterMatches();
+</script>
+
+</body>
+</html>
