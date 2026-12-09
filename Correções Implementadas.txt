@@ -1,0 +1,85 @@
+4.1 Credenciais de base de dados fracas/hardcoded
+
+Base de dados:
+- Foi definida uma palavra-passe para o utilizador root.
+- Foi criado um utilizador dedicado, nexus_app, que só tem os privilégios SELECT, INSERT, UPDATE e DELETE sobre a base de dados bd_torneios_seg. Não tem qualquer privilégio global nem sobre outras bases de dados.
+
+Código:
+- Removidos: do settings.py, as credenciais root/palavra-passe vazia e a SECRET_KEY, que estavam escritas no código.
+- Alterado: o settings.py lê agora a SECRET_KEY e as credenciais da base de dados (DB_USER, DB_PASSWORD, etc.) a partir de variáveis de ambiente.
+- Adicionado: um ficheiro .env, local e não partilhado, com os valores reais, incluindo uma SECRET_KEY nova.
+- Adicionado: um ficheiro .env.example, que serve de modelo sem segredos para instalar a aplicação noutras máquinas.
+- Adicionado: um .gitignore que impede o .env de entrar no controlo de versões.
+
+Comportamento esperado: o código-fonte deixa de conter qualquer segredo. Se faltar uma variável obrigatória, a aplicação não arranca e mostra uma mensagem a indicar qual é, em vez de arrancar com credenciais vazias. A ligação à base de dados é feita com o utilizador de menor privilégio.
+
+
+4.2 Ausência de política de palavra-passe
+
+Alterações:
+- O registo_view passou a validar a palavra-passe no servidor antes de calcular o hash. Usa os validadores do Django configurados em AUTH_PASSWORD_VALIDATORS, que já estavam definidos mas nunca eram chamados.
+- O validador de semelhança foi configurado para comparar com os campos do modelo da aplicação (nickname e email).
+- As mensagens de erro foram definidas em português.
+
+Uma palavra-passe é rejeitada se:
+- Tiver menos de 8 caracteres (MinimumLengthValidator).
+- For demasiado parecida com o nome de jogador ou com o e-mail (UserAttributeSimilarityValidator; semelhança ≥ 70%).
+- Constar da lista de cerca de 20.000 palavras-passe mais comuns que o Django inclui (CommonPasswordValidator).
+- For composta apenas por algarismos (NumericPasswordValidator).
+- Comportamento esperado: o PoC original (palavra-passe a) devolve agora HTTP 200 com a mensagem de erro, em vez do HTTP 302 de sucesso. Palavras-passe como senha123 ou 12345678 também são rejeitadas. A política aplica-se apenas a novos registos: as contas existentes mantêm a palavra-passe atual.
+
+4.3 Validação contornada por inserção SQL direta
+
+Alterações no registo_view:
+- Adicionada validação de todos os campos antes do INSERT:
+	- nome de jogador com 3 a 24 caracteres, só letras, números, _ ou - (a regra que o formulário já anunciava);
+	- e-mail com formato válido e no máximo 100 caracteres.
+- Alterado: os dois INSERT (tabelas utilizadores e jogadores) passaram a ser executados numa transação atómica. Antes, uma falha no segundo deixava um utilizador sem jogador associado.
+- Adicionado: tratamento de IntegrityError/DataError. Se a base de dados rejeitar os dados, o utilizador vê uma mensagem controlada em vez de um erro 500.
+
+Outras views: o mesmo problema existia nas views de perfil, criação e edição de equipa e criação de torneio, que só validavam o comprimento mínimo. Foram acrescentados os limites máximos, alinhados com as colunas da base de dados:
+
+=================================================
+Campo	               Limite
+-------------------------------------------------
+Nome da equipa	       100 caracteres
+Nome do torneio	       100 caracteres
+País	               60 caracteres
+Nickname	       Mesmas regras do registo
+=================================================
+
+O campo de nickname do formulário de perfil também foi ajustado a estas regras.
+
+Comportamento esperado: o PoC original (nome com 101 caracteres) e variantes (nickname com 51 caracteres, e-mail com mais de 100 caracteres, caracteres HTML) devolvem HTTP 200 com uma mensagem de validação, em vez de HTTP 500. A aplicação passa a validar os dados em vez de depender das restrições da base de dados.
+
+
+4.4 Divulgação de informação (DEBUG=True)
+
+Alterações:
+- Alterado: o DEBUG passou a ser lido do ambiente (DJANGO_DEBUG) e fica desligado por omissão. Só é ativado se for explicitamente definido como True.
+- Alterado: o ALLOWED_HOSTS passou a ser configurável e limita os hosts aceites a 127.0.0.1 e localhost.
+- Adicionadas: páginas de erro genéricas (404.html e 500.html) que não revelam detalhes internos.
+- Adicionado: registo (logging) de erros na consola do servidor. O utilizador vê apenas a página genérica, e o detalhe técnico fica disponível para diagnóstico.
+- Adicionada: uma rota para servir os ficheiros estáticos (CSS), que o Django deixa de servir automaticamente com DEBUG=False.
+
+Comportamento esperado: um erro interno simulado devolve HTTP 500 com a página "Algo correu mal". A resposta não contém traceback, nomes de tabelas ou colunas, caminhos de ficheiros nem configuração. Um URL inexistente devolve uma página 404 genérica, em vez da página de debug que listava todas as rotas da aplicação. Os avisos que restam no manage.py check --deploy dizem respeito a HTTPS, que não se aplica à instância local.
+
+
+4.5 Enumeração de utilizadores no registo (risco aceite)
+
+Foi tomada a decisão de manter o comportamento atual: o registo continua a mostrar "O e-mail ou o nome de jogador já estão em uso.". O próprio relatório prevê esta opção na sua recomendação.
+
+Motivo: a mensagem explícita é importante para a usabilidade. Diz ao utilizador porque é que o registo falhou e permite-lhe perceber que já tem conta. Uma correção eficaz exigiria responder a um e-mail já registado exatamente como a um registo bem-sucedido. Uma mensagem apenas "genérica" não chegaria, porque o atacante pode usar um nome de jogador novo e, se ainda assim receber o erro, sabe que o e-mail existe. Sem envio de e-mails na aplicação, o utilizador legítimo deixaria de ser avisado de que já tem conta. Essa correção chegou a ser implementada e testada, mas foi revertida por este motivo.
+
+Risco residual: continua a ser possível confirmar se um e-mail está registado. Este risco é atenuado pela política de palavra-passe do ponto 4.2, que dificulta ataques de dicionário contra as contas descobertas. Se a aplicação vier a ter envio de e-mails, recomenda-se rever esta decisão.
+
+
+4.6 Ausência de rotação de chave de sessão no login
+
+Alteração: no login_view, foi adicionado request.session.cycle_key() imediatamente antes de gravar o utilizador na sessão. Esta chamada gera um novo identificador de sessão no momento da autenticação e invalida o anterior.
+
+Comportamento esperado: o PoC original continua a devolver SAME ID REUSED: False. Foi também testado o cenário que o relatório classificava como "impacto potencial": um atacante planta na vítima uma sessão pré-autenticação válida.
+- Sem a correção: o identificador mantinha-se após o login e o atacante ficava autenticado como a vítima.
+- Com a correção: o identificador é substituído e o atacante deixa de ter acesso.
+
+A proteção passa assim a ser deliberada, e não um efeito acidental do fluxo da aplicação.
